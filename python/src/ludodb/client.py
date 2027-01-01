@@ -74,6 +74,7 @@ from ludodb.operations import operation
 from ludodb.samples import normalize_build_items, normalize_player_items
 from ludodb.validate import (
     build_query,
+    content_sha,
     fill_path,
     flag,
     header_int,
@@ -127,6 +128,7 @@ class LudoDb:
         (``OnLimit.WAIT`` or ``OnLimit.THROW``). ``now`` is a millisecond clock used by tests.
         """
         self.base_url = normalize_base(DEFAULT_BASE_URL if base_url is None else base_url)
+        self.sha = None
         self._user_agent = _resolve_user_agent(user_agent)
         self._transport = urllib_transport if transport is None else transport
         self._follow = bool(follow_coalesce)
@@ -173,28 +175,28 @@ class LudoDb:
 
         Example: ``db.health()``.
         """
-        return Health(self._json("health"))
+        return self._stamp(Health(self._json("health")))
 
     def pulse(self):
         """Homepage rails. Each key is a list of app cards.
 
         Example: ``db.pulse()``.
         """
-        return Pulse(self._json("pulse"))
+        return self._stamp(Pulse(self._json("pulse")))
 
     def catalog(self, cc=None):
         """Full sampled catalog. ``cc`` is a :class:`~ludodb.country.Country`, such as ``Country.US``.
 
         Example: ``db.catalog(cc=Country.US)``.
         """
-        return DocList(self._json("catalog", query={"cc": optional_country(cc)}), AppCard)
+        return self._stamp(DocList(self._json("catalog", query={"cc": optional_country(cc)}), AppCard))
 
     def catalog_lite(self, cc=None):
         """Slim catalog cards for list pages.
 
         Example: ``db.catalog_lite(cc=Country.US)``.
         """
-        return DocList(self._json("catalog_lite", query={"cc": optional_country(cc)}), AppCard)
+        return self._stamp(DocList(self._json("catalog_lite", query={"cc": optional_country(cc)}), AppCard))
 
     def catalog_ccu(self, from_=None, to=None):
         """Summed in-game count over time. ``from_`` and ``to`` are a pair.
@@ -204,7 +206,7 @@ class LudoDb:
 
         Example: ``db.catalog_ccu(from_=date(2026, 9, 1), to=date(2026, 9, 7))``.
         """
-        return CatalogCcu(self._json("catalog_ccu", query=optional_window(from_, to)))
+        return self._stamp(CatalogCcu(self._json("catalog_ccu", query=optional_window(from_, to))))
 
     def studio(self, name, cc=None):
         """Titles for one developer or publisher. ``total`` is ``X-Studio-Total``.
@@ -212,77 +214,84 @@ class LudoDb:
         Example: ``db.studio(Studios.MUSICAL_PIG, cc=Country.US)``.
         """
         data, headers = self._call_json("studio", query={"name": require_name(name), "cc": optional_country(cc)})
-        return StudioResult(DocList(data, AppCard), header_int(headers, "x-studio-total"))
+        return self._stamp(StudioResult(DocList(data, AppCard), header_int(headers, "x-studio-total")))
 
     def charts_players(self):
         """Most played (top 100).
 
         Example: ``db.charts_players()``.
         """
-        return DocList(self._json("charts_players"), AppCard)
+        return self._stamp(DocList(self._json("charts_players"), AppCard))
 
     def charts_gems(self):
         """Hidden gems filter.
 
         Example: ``db.charts_gems()``.
         """
-        return DocList(self._json("charts_gems"), AppCard)
+        return self._stamp(DocList(self._json("charts_gems"), AppCard))
 
     def charts_lookups(self):
         """Most opened titles. Query text and IPs are not stored.
 
         Example: ``db.charts_lookups()``.
         """
-        return DocList(self._json("charts_lookups"), LookupRow)
+        return self._stamp(DocList(self._json("charts_lookups"), LookupRow))
 
     def charts_searches(self):
         """Titles that appeared in search. The search string is not stored.
 
         Example: ``db.charts_searches()``.
         """
-        return DocList(self._json("charts_searches"), LookupRow)
+        return self._stamp(DocList(self._json("charts_searches"), LookupRow))
 
     def charts_movers(self):
         """Unusual in-game counts versus that title's typical hour of week.
 
         Example: ``db.charts_movers()``.
         """
-        return DocList(self._json("charts_movers"), MoverRow)
+        return self._stamp(DocList(self._json("charts_movers"), MoverRow))
 
     def charts_new(self, days=None):
         """Released titles. ``days`` is a :class:`Lookback` member.
 
         Example: ``db.charts_new(days=Lookback.DAYS_90)``.
         """
-        return DocList(self._json("charts_new", query={"days": optional_days(days)}), NewReleaseRow)
+        return self._stamp(DocList(self._json("charts_new", query={"days": optional_days(days)}), NewReleaseRow))
 
     def charts_deals(self, cc=None):
         """Current chart discounts for a region.
 
         Example: ``db.charts_deals(cc=Country.US)``.
         """
-        return DocList(self._json("charts_deals", query={"cc": optional_country(cc)}), ChartDealRow)
+        return self._stamp(DocList(self._json("charts_deals", query={"cc": optional_country(cc)}), ChartDealRow))
 
     def charts_upcoming(self):
         """Upcoming releases.
 
         Example: ``db.charts_upcoming()``.
         """
-        return DocList(self._json("charts_upcoming"), UpcomingRow)
+        return self._stamp(DocList(self._json("charts_upcoming"), UpcomingRow))
 
     def charts_tracked(self):
         """Player-poll bands and the tracked in-game ladder.
 
         Example: ``db.charts_tracked()``.
         """
-        return TrackedChart(self._json("charts_tracked"))
+        return self._stamp(TrackedChart(self._json("charts_tracked")))
 
     def charts_tags(self, scope=None, type_=None):
         """Tag breakdown. :class:`TagScope` and :class:`TagKind` are the documented filters.
 
         Example: ``db.charts_tags(scope=TagScope.CATALOG, type_=TagKind.USER)``.
         """
-        return TagChart(self._json("charts_tags", query={"scope": optional_scope(scope), "type": optional_kind(type_)}))
+        return self._stamp(
+            TagChart(
+                self._json(
+                    "charts_tags",
+                    query={"scope": optional_scope(scope), "type": optional_kind(type_)},
+                )
+            )
+        )
 
     def scene_heatmap(self, tag=None, studio=None, appid=None):
         """Daily mean concurrent players for the last 12 months.
@@ -291,70 +300,83 @@ class LudoDb:
 
         Example: ``db.scene_heatmap(studio=Studios.VALVE)``.
         """
-        return Heatmap(self._json(
+        return self._stamp(Heatmap(self._json(
             "scene_heatmap",
             query={
                 "tag": token(tag),
                 "studio": token(studio),
                 "appid": None if appid is None else require_app_id(appid, "appid"),
             },
-        ))
+        )))
 
     def sales(self):
         """Sale calendar.
 
         Example: ``db.sales()``.
         """
-        return DocList(self._json("sales"), SaleEvent)
+        return self._stamp(DocList(self._json("sales"), SaleEvent))
 
     def deals(self, cc=None):
         """Current discounts for a region.
 
         Example: ``db.deals(cc=Country.US)``.
         """
-        return DocList(self._json("deals", query={"cc": optional_country(cc)}), Deal)
+        return self._stamp(DocList(self._json("deals", query={"cc": optional_country(cc)}), Deal))
 
     def updates(self):
         """Recent depot build IDs.
 
         Example: ``db.updates()``.
         """
-        return DocList(self._json("updates"), UpdateRow)
+        return self._stamp(DocList(self._json("updates"), UpdateRow))
 
     def policy(self):
         """No-edit statement.
 
         Example: ``db.policy()``.
         """
-        return Policy(self._json("policy"))
+        return self._stamp(Policy(self._json("policy")))
 
     def search_apps(self, q=None, local=None):
         """Title search. ``q`` is at most 80 characters. ``local`` skips the store fallback.
 
         Example: ``db.search_apps(q="counter", local=True)``.
         """
-        return DocList(self._json("search_apps", query={"q": optional_query(q), "local": flag(local)}), AppCard)
+        return self._stamp(
+            DocList(
+                self._json("search_apps", query={"q": optional_query(q), "local": flag(local)}),
+                AppCard,
+            )
+        )
 
     def app(self, app_id, cc=None):
         """App card. ``cc`` adds regional price fields.
 
         Example: ``db.app(730, cc=Country.US)``.
         """
-        return AppCard(self._json("app", path={"id": require_app_id(app_id)}, query={"cc": optional_country(cc)}))
+        return self._stamp(
+            AppCard(
+                self._json(
+                    "app",
+                    path={"id": require_app_id(app_id)},
+                    query={"cc": optional_country(cc)},
+                )
+            )
+        )
 
     def apps_players(self, ids):
         """Current players for 1 to 20 titles.
 
         Example: ``db.apps_players([730, 570])``.
         """
-        return DocList(self._json("apps_players", query={"ids": normalize_ids(ids)}), PlayerSnapshot)
+        return self._stamp(DocList(self._json("apps_players", query={"ids": normalize_ids(ids)}), PlayerSnapshot))
 
     def similar_apps(self, app_id):
         """Same tags, similar review volume.
 
         Example: ``db.similar_apps(730)``.
         """
-        return DocList(self._json("similar_apps", path={"id": require_app_id(app_id)}), AppCard)
+        return self._stamp(DocList(self._json("similar_apps", path={"id": require_app_id(app_id)}), AppCard))
 
     def players(self, app_id, lite=None, from_=None, to=None):
         """Player series. ``lite`` asks for the short shape.
@@ -363,32 +385,32 @@ class LudoDb:
         """
         query = {"lite": flag(lite)}
         query.update(optional_window(from_, to))
-        return PlayerSeries(self._json("players", path={"id": require_app_id(app_id)}, query=query))
+        return self._stamp(PlayerSeries(self._json("players", path={"id": require_app_id(app_id)}, query=query)))
 
     def rank(self, app_id):
         """CCU rank and the chart update timer.
 
         Example: ``db.rank(730)``.
         """
-        return Rank(self._json("rank", path={"id": require_app_id(app_id)}))
+        return self._stamp(Rank(self._json("rank", path={"id": require_app_id(app_id)})))
 
     def forecast(self, app_id, horizon=None):
         """Player estimates. ``horizon`` is a :class:`Horizon` member.
 
         Example: ``db.forecast(730, horizon=Horizon.DAYS_7)``.
         """
-        return Forecast(self._json(
+        return self._stamp(Forecast(self._json(
             "forecast",
             path={"id": require_app_id(app_id)},
             query={"horizon": optional_horizon(horizon)},
-        ))
+        )))
 
     def prices(self, app_id):
         """Regional prices.
 
         Example: ``db.prices(730)``.
         """
-        return DocList(self._json("prices", path={"id": require_app_id(app_id)}), RegionalPrice)
+        return self._stamp(DocList(self._json("prices", path={"id": require_app_id(app_id)}), RegionalPrice))
 
     def price_history(self, app_id, cc=None, from_=None, to=None):
         """Price history and historical low.
@@ -397,40 +419,40 @@ class LudoDb:
         """
         query = {"cc": optional_country(cc)}
         query.update(optional_window(from_, to))
-        return PriceHistory(self._json("price_history", path={"id": require_app_id(app_id)}, query=query))
+        return self._stamp(PriceHistory(self._json("price_history", path={"id": require_app_id(app_id)}, query=query)))
 
     def builds(self, app_id, from_=None, to=None):
         """Depot build history.
 
         Example: ``db.builds(730, from_=date(2026, 9, 1), to=date(2026, 9, 7))``.
         """
-        return DocList(
+        return self._stamp(DocList(
             self._json("builds", path={"id": require_app_id(app_id)}, query=optional_window(from_, to)),
             BuildRow,
-        )
+        ))
 
     def news(self, app_id):
         """Public Steam news.
 
         Example: ``db.news(730)``.
         """
-        return DocList(self._json("news", path={"id": require_app_id(app_id)}), NewsItem)
+        return self._stamp(DocList(self._json("news", path={"id": require_app_id(app_id)}), NewsItem))
 
     def reviews(self, app_id, lang=None):
         """Review summary. ``lang`` is a :class:`~ludodb.language.Language`. ``Language.EN`` is sent as ``english``.
 
         Example: ``db.reviews(730, lang=Language.EN)``.
         """
-        return Reviews(
+        return self._stamp(Reviews(
             self._json("reviews", path={"id": require_app_id(app_id)}, query={"lang": optional_language(lang)})
-        )
+        ))
 
     def regions(self, app_id):
         """Region-locked SKUs.
 
         Example: ``db.regions(730)``.
         """
-        return DocList(self._json("regions", path={"id": require_app_id(app_id)}), RegionSku)
+        return self._stamp(DocList(self._json("regions", path={"id": require_app_id(app_id)}), RegionSku))
 
     def export_apps_csv(self):
         """CSV dump. A 5-minute snapshot, not JSON.
@@ -454,34 +476,38 @@ class LudoDb:
 
         Example: ``db.coalesce(status["ticket"])``.
         """
-        return CoalescePending(self._json("coalesce", path={"ticket": require_ticket(ticket)}))
+        return self._stamp(CoalescePending(self._json("coalesce", path={"ticket": require_ticket(ticket)})))
 
     def integrity(self, app_id, from_=None, to=None):
         """Fingerprints for one title. Omit both ends for the last 7 days.
 
         Example: ``db.integrity(730, from_=date(2026, 9, 1), to=date(2026, 9, 7))``.
         """
-        return DocList(
+        return self._stamp(DocList(
             self._json("integrity", path={"id": require_app_id(app_id)}, query=optional_window(from_, to)),
             FingerprintRow,
-        )
+        ))
 
     def integrity_for_players(self, app_id, players):
         """Fingerprints for one player count.
 
         Example: ``db.integrity_for_players(730, 1000)``.
         """
-        return DocList(self._json(
+        return self._stamp(DocList(self._json(
             "integrity_for_players",
             path={"id": require_app_id(app_id), "players": require_app_id(players, "players")},
-        ), FingerprintRow)
+        ), FingerprintRow))
 
     def verify_integrity(self, items):
         """Check ``PlayerSample`` values. At most 100.
 
         Example: ``db.verify_integrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])``.
         """
-        return PlayerVerifyResponse(self._json("verify_integrity", body={"items": normalize_player_items(items)}))
+        return self._stamp(
+            PlayerVerifyResponse(
+                self._json("verify_integrity", body={"items": normalize_player_items(items)})
+            )
+        )
 
     def verify_builds(self, items):
         """Check ``BuildSample`` values. At most 100. Not the player-sample call.
@@ -495,7 +521,11 @@ class LudoDb:
                 ]
             )
         """
-        return BuildVerifyResponse(self._json("verify_builds", body={"items": normalize_build_items(items)}))
+        return self._stamp(
+            BuildVerifyResponse(
+                self._json("verify_builds", body={"items": normalize_build_items(items)})
+            )
+        )
 
     def fingerprints_csv(self, app_id, from_=None, to=None):
         """CSV of fingerprints for the player series this API returns.
@@ -523,6 +553,10 @@ class LudoDb:
         data, _headers = self._call_json(name, path, query, body)
         return data
 
+    def _stamp(self, value):
+        value.sha = self.sha
+        return value
+
     def _call_json(self, name, path=None, query=None, body=None):
         spec = operation(name)
         rendered = fill_path(spec["path"], {} if path is None else path)
@@ -531,16 +565,18 @@ class LudoDb:
             raise busy_error(status, text, rendered)
         if status < 200 or status >= 300:
             raise http_error(status, text, rendered)
+        self.sha = content_sha(headers)
         return parse_json(text, status, rendered), headers
 
     def _text(self, name, path=None, query=None, body=None):
         spec = operation(name)
         rendered = fill_path(spec["path"], {} if path is None else path)
-        status, _headers, text = self._terminal(spec["method"], rendered, query, body, True, name)
+        status, headers, text = self._terminal(spec["method"], rendered, query, body, True, name)
         if status == 202:
             raise busy_error(status, text, rendered)
         if status < 200 or status >= 300:
             raise http_error(status, text, rendered)
+        self.sha = content_sha(headers)
         return text
 
     def _terminal(self, method, path, query, body, csv, name):

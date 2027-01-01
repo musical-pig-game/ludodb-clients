@@ -81,6 +81,7 @@ import {
 } from "./samples.js";
 import {
   buildQuery,
+  contentSha,
   fillPath,
   flag,
   headerInt,
@@ -174,6 +175,8 @@ function resolveUserAgent(
 export class LudoDb {
   static readonly disclaimer = DISCLAIMER;
   readonly baseUrl: string;
+  /** X-Content-SHA256 from the latest successful response, or null when it sent none. */
+  sha: string | null = null;
   private readonly userAgent: string | undefined;
   private readonly transport: Transport;
   private readonly followCoalesce: boolean;
@@ -316,9 +319,12 @@ export class LudoDb {
       },
       options,
     );
-    return new StudioResult(
-      new DocList(result.data, AppCard),
-      headerInt(result.headers, "x-studio-total"),
+    this.note(result.headers);
+    return this.stamp(
+      new StudioResult(
+        new DocList(result.data, AppCard),
+        headerInt(result.headers, "x-studio-total"),
+      ),
     );
   }
 
@@ -865,13 +871,15 @@ export class LudoDb {
     );
   }
 
-  private doc<T extends { raw: unknown }>(
+  private doc<T extends { raw: unknown; sha: string | null }>(
     ctor: new (raw: unknown) => T,
     name: OperationName,
     invoke?: Invoke,
     options?: CallOptions,
   ): Promise<T> {
-    return this.json(name, invoke, options).then((raw) => new ctor(raw));
+    return this.json(name, invoke, options).then((raw) =>
+      this.stamp(new ctor(raw)),
+    );
   }
 
   private docs<T extends { raw: unknown }>(
@@ -880,8 +888,8 @@ export class LudoDb {
     invoke?: Invoke,
     options?: CallOptions,
   ): Promise<DocList<T>> {
-    return this.json(name, invoke, options).then(
-      (raw) => new DocList(raw, ctor),
+    return this.json(name, invoke, options).then((raw) =>
+      this.stamp(new DocList(raw, ctor)),
     );
   }
 
@@ -890,9 +898,19 @@ export class LudoDb {
     invoke?: Invoke,
     options?: CallOptions,
   ): Promise<unknown> {
-    return this.callJson(name, invoke ?? {}, options).then(
-      (result) => result.data,
-    );
+    return this.callJson(name, invoke ?? {}, options).then((result) => {
+      this.note(result.headers);
+      return result.data;
+    });
+  }
+
+  private note(headers: Record<string, string>): void {
+    this.sha = contentSha(headers);
+  }
+
+  private stamp<T extends { sha: string | null }>(value: T): T {
+    value.sha = this.sha;
+    return value;
   }
 
   private async callJson(
@@ -938,6 +956,7 @@ export class LudoDb {
     if (response.status === 202) throw busyError(response, path);
     if (response.status < 200 || response.status >= 300)
       throw httpError(response, path);
+    this.note(response.headers);
     return response.text;
   }
 

@@ -26,6 +26,7 @@ class JsonDoc:
     def __init__(self, raw, known):
         self.raw = raw
         self._known = set(known)
+        self.sha = None
 
     def field(self, name):
         """The JSON value at name, including a key the documented type omits."""
@@ -45,6 +46,7 @@ class DocList:
         self.raw = raw
         rows = raw if isinstance(raw, list) else []
         self.items = [item(row) for row in rows if isinstance(row, dict)]
+        self.sha = None
 
     def __iter__(self):
         return iter(self.items)
@@ -1426,3 +1428,4 @@ class StudioResult:
     def __init__(self, apps, total):
         self.apps = apps
         self.total = total
+        self.sha = None

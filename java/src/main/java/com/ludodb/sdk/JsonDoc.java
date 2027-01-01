@@ -58,4 +58,15 @@ public abstract class JsonDoc {
             });
     return extra;
   }
+
+  private String sha;
+
+  /** {@code X-Content-SHA256} for this response, or null when the endpoint did not send it. */
+  public final String sha() {
+    return sha;
+  }
+
+  final void sha(String value) {
+    this.sha = value;
+  }
 }

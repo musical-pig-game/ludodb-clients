@@ -54,4 +54,7 @@ public abstract class JsonDoc
         }
         return extra;
     }
+
+    /// <summary>X-Content-SHA256 for this response, or null when the endpoint did not send it.</summary>
+    public string? Sha { get; internal set; }
 }

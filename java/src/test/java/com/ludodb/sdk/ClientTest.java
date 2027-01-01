@@ -32,7 +32,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -506,6 +508,59 @@ class ClientTest {
     assertThrows(
         LudoDbException.class,
         () -> new LudoDb("http://127.0.0.1:1", null, false, null, false, 0, 1, null).health());
+  }
+
+  @Test
+  void contentShaHeader() {
+    String sha = "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772";
+    assertNull(Checks.contentSha(null));
+    assertNull(Checks.contentSha(Map.of()));
+    assertNull(Checks.contentSha(Map.of("other", "1")));
+    Map<String, String> missing = new HashMap<>();
+    missing.put("x-content-sha256", null);
+    assertNull(Checks.contentSha(missing));
+    Map<String, String> nullKey = new HashMap<>();
+    nullKey.put(null, "nope");
+    assertNull(Checks.contentSha(nullKey));
+    assertNull(Checks.contentSha(Map.of("x-content-sha256", "  ")));
+    assertNull(Checks.contentSha(Map.of("x-content-sha256", "ab")));
+    assertNull(Checks.contentSha(Map.of("x-content-sha256", "g".repeat(64))));
+    assertEquals(
+        sha,
+        Checks.contentSha(Map.of("X-Content-SHA256", "  " + sha.toUpperCase(Locale.ROOT) + "  ")));
+
+    List<Wire.Response> script = new ArrayList<>();
+    Wire.Transport transport = (method, url, headers, body) -> script.remove(0);
+    script.add(
+        resp(200, "{\"ok\":true}", Map.of("X-Content-SHA256", sha.toUpperCase(Locale.ROOT))));
+    script.add(resp(200, "[{\"appid\":730}]", Map.of("X-Content-SHA256", sha)));
+    script.add(
+        resp(200, "[{\"appid\":730}]", Map.of("X-Content-SHA256", sha, "x-studio-total", "3")));
+    script.add(resp(200, "{\"ok\":false}"));
+    script.add(resp(200, "appid,name\n", Map.of("X-Content-SHA256", "zz")));
+    script.add(resp(200, "appid,name\n", Map.of("X-Content-SHA256", sha)));
+    script.add(resp(202, "{\"ticket\":\"t1\"}", Map.of("X-Content-SHA256", "b".repeat(64))));
+    script.add(resp(200, "{\"ok\":true}", Map.of("X-Content-SHA256", sha)));
+    LudoDb db = new LudoDb(null, null, false, transport, true, 0, 2, millis -> {});
+    Health health = db.health();
+    assertEquals(sha, health.sha());
+    assertEquals(sha, db.sha());
+    assertNull(health.field("sha"));
+    DocList<AppCard> charts = db.chartsPlayers();
+    assertEquals(sha, charts.sha());
+    assertNull(charts.get(0).sha());
+    LudoDb.StudioResult studio = db.studio("Valve", null);
+    assertEquals(sha, studio.sha());
+    assertNull(studio.apps.sha());
+    assertEquals(3L, studio.total);
+    assertNull(db.pulse().sha());
+    assertNull(db.sha());
+    assertEquals("appid,name\n", db.exportAppsCsv());
+    assertNull(db.sha());
+    assertEquals("appid,name\n", db.exportAppsCsv());
+    assertEquals(sha, db.sha());
+    assertEquals(sha, db.health().sha());
+    assertEquals(sha, db.sha());
   }
 
   private static Map<String, Object> mapOf(Object... pairs) {

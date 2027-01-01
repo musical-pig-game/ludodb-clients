@@ -260,4 +260,17 @@ final class Checks {
       return null;
     }
   }
+
+  static String contentSha(Map<String, String> headers) {
+    if (headers == null) return null;
+    String raw = null;
+    for (var entry : headers.entrySet()) {
+      if (entry.getKey() != null && entry.getKey().equalsIgnoreCase("x-content-sha256")) {
+        raw = entry.getValue();
+      }
+    }
+    if (raw == null) return null;
+    String text = raw.trim().toLowerCase(Locale.ROOT);
+    return text.matches("[0-9a-f]{64}") ? text : null;
+  }
 }

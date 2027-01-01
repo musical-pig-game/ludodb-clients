@@ -57,6 +57,17 @@ public final class LudoDb {
       this.apps = apps;
       this.total = total;
     }
+
+    private String sha;
+
+    /** {@code X-Content-SHA256} for this response, or null when the endpoint did not send it. */
+    public String sha() {
+      return sha;
+    }
+
+    void sha(String value) {
+      this.sha = value;
+    }
   }
 
   public final String baseUrl;
@@ -67,6 +78,31 @@ public final class LudoDb {
   private final int attempts;
   private final Sleeper sleeper;
   private final Gate gate;
+  private String contentSha;
+
+  /** {@code X-Content-SHA256} from the latest successful response, or null when it sent none. */
+  public String sha() {
+    return contentSha;
+  }
+
+  private void remember(Map<String, String> headers) {
+    contentSha = Checks.contentSha(headers);
+  }
+
+  private <T extends JsonDoc> T stamp(T doc) {
+    doc.sha(contentSha);
+    return doc;
+  }
+
+  private <T extends JsonDoc> DocList<T> stamp(DocList<T> list) {
+    list.sha(contentSha);
+    return list;
+  }
+
+  private StudioResult stamp(StudioResult result) {
+    result.sha(contentSha);
+    return result;
+  }
 
   /** Client for https://api.ludodb.com. The rate-limit gate is off until you pass a RateLimit. */
   public LudoDb() {
@@ -163,12 +199,12 @@ public final class LudoDb {
 
   /** Service health. Example: {@code db.health()}. */
   public Health health() {
-    return new Health(json("health", null, null, null));
+    return stamp(new Health(json("health", null, null, null)));
   }
 
   /** Homepage rails. Each key is a list of app cards. Example: {@code db.pulse()}. */
   public Pulse pulse() {
-    return new Pulse(json("pulse", null, null, null));
+    return stamp(new Pulse(json("pulse", null, null, null)));
   }
 
   /**
@@ -176,14 +212,17 @@ public final class LudoDb {
    * db.catalog(Country.US)}.
    */
   public DocList<AppCard> catalog(Country cc) {
-    return DocList.of(
-        json("catalog", null, Map.of("cc", nullable(Checks.country(cc))), null), AppCard::new);
+    return stamp(
+        DocList.of(
+            json("catalog", null, Map.of("cc", nullable(Checks.country(cc))), null), AppCard::new));
   }
 
   /** Slim catalog cards for list pages. Example: {@code db.catalogLite(Country.US)}. */
   public DocList<AppCard> catalogLite(Country cc) {
-    return DocList.of(
-        json("catalogLite", null, Map.of("cc", nullable(Checks.country(cc))), null), AppCard::new);
+    return stamp(
+        DocList.of(
+            json("catalogLite", null, Map.of("cc", nullable(Checks.country(cc))), null),
+            AppCard::new));
   }
 
   /**
@@ -192,7 +231,7 @@ public final class LudoDb {
    * 7))}.
    */
   public CatalogCcu catalogCcu(Object from, Object to) {
-    return new CatalogCcu(json("catalogCcu", null, Checks.window(from, to), null));
+    return stamp(new CatalogCcu(json("catalogCcu", null, Checks.window(from, to), null)));
   }
 
   /**
@@ -203,23 +242,25 @@ public final class LudoDb {
     Wire.Response response =
         call("studio", null, map("name", Checks.name(name), "cc", Checks.country(cc)), null, false);
     JsonNode data = finishJson(response, "/api/v1/studio");
-    return new StudioResult(
-        DocList.of(data, AppCard::new), Checks.headerInt(response.headers(), "x-studio-total"));
+    return stamp(
+        new StudioResult(
+            DocList.of(data, AppCard::new),
+            Checks.headerInt(response.headers(), "x-studio-total")));
   }
 
   /** Most played (top 100). Example: {@code db.chartsPlayers()}. */
   public DocList<AppCard> chartsPlayers() {
-    return DocList.of(json("chartsPlayers", null, null, null), AppCard::new);
+    return stamp(DocList.of(json("chartsPlayers", null, null, null), AppCard::new));
   }
 
   /** Hidden gems filter. Example: {@code db.chartsGems()}. */
   public DocList<AppCard> chartsGems() {
-    return DocList.of(json("chartsGems", null, null, null), AppCard::new);
+    return stamp(DocList.of(json("chartsGems", null, null, null), AppCard::new));
   }
 
   /** Most opened titles. Query text and IPs are not stored. Example: {@code db.chartsLookups()}. */
   public DocList<LookupRow> chartsLookups() {
-    return DocList.of(json("chartsLookups", null, null, null), LookupRow::new);
+    return stamp(DocList.of(json("chartsLookups", null, null, null), LookupRow::new));
   }
 
   /**
@@ -227,7 +268,7 @@ public final class LudoDb {
    * db.chartsSearches()}.
    */
   public DocList<LookupRow> chartsSearches() {
-    return DocList.of(json("chartsSearches", null, null, null), LookupRow::new);
+    return stamp(DocList.of(json("chartsSearches", null, null, null), LookupRow::new));
   }
 
   /**
@@ -235,7 +276,7 @@ public final class LudoDb {
    * db.chartsMovers()}.
    */
   public DocList<MoverRow> chartsMovers() {
-    return DocList.of(json("chartsMovers", null, null, null), MoverRow::new);
+    return stamp(DocList.of(json("chartsMovers", null, null, null), MoverRow::new));
   }
 
   /**
@@ -243,26 +284,32 @@ public final class LudoDb {
    * {@code db.chartsNew(Lookback.DAYS_90)}.
    */
   public DocList<NewReleaseRow> chartsNew(Lookback days) {
-    return DocList.of(
-        json("chartsNew", null, Map.of("days", nullable(days == null ? null : days.wire())), null),
-        NewReleaseRow::new);
+    return stamp(
+        DocList.of(
+            json(
+                "chartsNew",
+                null,
+                Map.of("days", nullable(days == null ? null : days.wire())),
+                null),
+            NewReleaseRow::new));
   }
 
   /** Current chart discounts for a region. Example: {@code db.chartsDeals(Country.US)}. */
   public DocList<ChartDealRow> chartsDeals(Country cc) {
-    return DocList.of(
-        json("chartsDeals", null, Map.of("cc", nullable(Checks.country(cc))), null),
-        ChartDealRow::new);
+    return stamp(
+        DocList.of(
+            json("chartsDeals", null, Map.of("cc", nullable(Checks.country(cc))), null),
+            ChartDealRow::new));
   }
 
   /** Upcoming releases. Example: {@code db.chartsUpcoming()}. */
   public DocList<UpcomingRow> chartsUpcoming() {
-    return DocList.of(json("chartsUpcoming", null, null, null), UpcomingRow::new);
+    return stamp(DocList.of(json("chartsUpcoming", null, null, null), UpcomingRow::new));
   }
 
   /** Player-poll bands and the tracked in-game ladder. Example: {@code db.chartsTracked()}. */
   public TrackedChart chartsTracked() {
-    return new TrackedChart(json("chartsTracked", null, null, null));
+    return stamp(new TrackedChart(json("chartsTracked", null, null, null)));
   }
 
   /**
@@ -270,16 +317,17 @@ public final class LudoDb {
    * Null keeps that filter off. Example: {@code db.chartsTags(TagScope.CATALOG, TagKind.USER)}.
    */
   public TagChart chartsTags(TagScope scope, TagKind type) {
-    return new TagChart(
-        json(
-            "chartsTags",
-            null,
-            map(
-                "scope",
-                scope == null ? null : scope.wire,
-                "type",
-                type == null ? null : type.wire),
-            null));
+    return stamp(
+        new TagChart(
+            json(
+                "chartsTags",
+                null,
+                map(
+                    "scope",
+                    scope == null ? null : scope.wire,
+                    "type",
+                    type == null ? null : type.wire),
+                null)));
   }
 
   /**
@@ -287,39 +335,41 @@ public final class LudoDb {
    * Example: {@code db.sceneHeatmap(null, Studios.VALVE, null)}.
    */
   public Heatmap sceneHeatmap(String tag, String studio, Long appid) {
-    return new Heatmap(
-        json(
-            "sceneHeatmap",
-            null,
-            map(
-                "tag",
-                Checks.token(tag),
-                "studio",
-                Checks.token(studio),
-                "appid",
-                appid == null ? null : Checks.appId(appid, "appid")),
-            null));
+    return stamp(
+        new Heatmap(
+            json(
+                "sceneHeatmap",
+                null,
+                map(
+                    "tag",
+                    Checks.token(tag),
+                    "studio",
+                    Checks.token(studio),
+                    "appid",
+                    appid == null ? null : Checks.appId(appid, "appid")),
+                null)));
   }
 
   /** Sale calendar. Example: {@code db.sales()}. */
   public DocList<SaleEvent> sales() {
-    return DocList.of(json("sales", null, null, null), SaleEvent::new);
+    return stamp(DocList.of(json("sales", null, null, null), SaleEvent::new));
   }
 
   /** Current discounts for a region. Example: {@code db.deals(Country.US)}. */
   public DocList<Deal> deals(Country cc) {
-    return DocList.of(
-        json("deals", null, Map.of("cc", nullable(Checks.country(cc))), null), Deal::new);
+    return stamp(
+        DocList.of(
+            json("deals", null, Map.of("cc", nullable(Checks.country(cc))), null), Deal::new));
   }
 
   /** Recent depot build IDs. Example: {@code db.updates()}. */
   public DocList<UpdateRow> updates() {
-    return DocList.of(json("updates", null, null, null), UpdateRow::new);
+    return stamp(DocList.of(json("updates", null, null, null), UpdateRow::new));
   }
 
   /** No-edit statement. Example: {@code db.policy()}. */
   public Policy policy() {
-    return new Policy(json("policy", null, null, null));
+    return stamp(new Policy(json("policy", null, null, null)));
   }
 
   /**
@@ -327,13 +377,14 @@ public final class LudoDb {
    * db.searchApps("counter", true)}.
    */
   public DocList<AppCard> searchApps(String q, Boolean local) {
-    return DocList.of(
-        json(
-            "searchApps",
-            null,
-            map("q", Checks.optionalQuery(q), "local", Checks.flag(local)),
-            null),
-        AppCard::new);
+    return stamp(
+        DocList.of(
+            json(
+                "searchApps",
+                null,
+                map("q", Checks.optionalQuery(q), "local", Checks.flag(local)),
+                null),
+            AppCard::new));
   }
 
   /**
@@ -341,12 +392,13 @@ public final class LudoDb {
    * {@code db.app(730L, Country.US)}.
    */
   public AppCard app(long id, Country cc) {
-    return new AppCard(
-        json(
-            "app",
-            Map.of("id", Checks.appId(id, "id")),
-            Map.of("cc", nullable(Checks.country(cc))),
-            null));
+    return stamp(
+        new AppCard(
+            json(
+                "app",
+                Map.of("id", Checks.appId(id, "id")),
+                Map.of("cc", nullable(Checks.country(cc))),
+                null)));
   }
 
   /**
@@ -354,14 +406,16 @@ public final class LudoDb {
    * db.appsPlayers(List.of(730L, 570L))}.
    */
   public DocList<PlayerSnapshot> appsPlayers(List<?> ids) {
-    return DocList.of(
-        json("appsPlayers", null, Map.of("ids", Checks.ids(ids)), null), PlayerSnapshot::new);
+    return stamp(
+        DocList.of(
+            json("appsPlayers", null, Map.of("ids", Checks.ids(ids)), null), PlayerSnapshot::new));
   }
 
   /** Same tags, similar review volume. Example: {@code db.similarApps(730L)}. */
   public DocList<AppCard> similarApps(long id) {
-    return DocList.of(
-        json("similarApps", Map.of("id", Checks.appId(id, "id")), null, null), AppCard::new);
+    return stamp(
+        DocList.of(
+            json("similarApps", Map.of("id", Checks.appId(id, "id")), null, null), AppCard::new));
   }
 
   /**
@@ -372,12 +426,13 @@ public final class LudoDb {
     Map<String, Object> query = new LinkedHashMap<>();
     query.put("lite", Checks.flag(lite));
     query.putAll(Checks.window(from, to));
-    return new PlayerSeries(json("players", Map.of("id", Checks.appId(id, "id")), query, null));
+    return stamp(
+        new PlayerSeries(json("players", Map.of("id", Checks.appId(id, "id")), query, null)));
   }
 
   /** CCU rank and the chart update timer (5m, 15m, 1h, 4h). Example: {@code db.rank(730L)}. */
   public Rank rank(long id) {
-    return new Rank(json("rank", Map.of("id", Checks.appId(id, "id")), null, null));
+    return stamp(new Rank(json("rank", Map.of("id", Checks.appId(id, "id")), null, null)));
   }
 
   /**
@@ -385,18 +440,20 @@ public final class LudoDb {
    * db.forecast(730L, Horizon.DAYS_7)}.
    */
   public Forecast forecast(long id, Horizon horizon) {
-    return new Forecast(
-        json(
-            "forecast",
-            Map.of("id", Checks.appId(id, "id")),
-            Map.of("horizon", nullable(horizon == null ? null : horizon.wire)),
-            null));
+    return stamp(
+        new Forecast(
+            json(
+                "forecast",
+                Map.of("id", Checks.appId(id, "id")),
+                Map.of("horizon", nullable(horizon == null ? null : horizon.wire)),
+                null)));
   }
 
   /** Regional prices. Example: {@code db.prices(730L)}. */
   public DocList<RegionalPrice> prices(long id) {
-    return DocList.of(
-        json("prices", Map.of("id", Checks.appId(id, "id")), null, null), RegionalPrice::new);
+    return stamp(
+        DocList.of(
+            json("prices", Map.of("id", Checks.appId(id, "id")), null, null), RegionalPrice::new));
   }
 
   /**
@@ -407,8 +464,8 @@ public final class LudoDb {
     Map<String, Object> query = new LinkedHashMap<>();
     query.put("cc", Checks.country(cc));
     query.putAll(Checks.window(from, to));
-    return new PriceHistory(
-        json("priceHistory", Map.of("id", Checks.appId(id, "id")), query, null));
+    return stamp(
+        new PriceHistory(json("priceHistory", Map.of("id", Checks.appId(id, "id")), query, null)));
   }
 
   /**
@@ -416,15 +473,16 @@ public final class LudoDb {
    * LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
   public DocList<BuildRow> builds(long id, Object from, Object to) {
-    return DocList.of(
-        json("builds", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
-        BuildRow::new);
+    return stamp(
+        DocList.of(
+            json("builds", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
+            BuildRow::new));
   }
 
   /** Public Steam news. Example: {@code db.news(730L)}. */
   public DocList<NewsItem> news(long id) {
-    return DocList.of(
-        json("news", Map.of("id", Checks.appId(id, "id")), null, null), NewsItem::new);
+    return stamp(
+        DocList.of(json("news", Map.of("id", Checks.appId(id, "id")), null, null), NewsItem::new));
   }
 
   /**
@@ -432,18 +490,20 @@ public final class LudoDb {
    * {@code english}. Example: {@code db.reviews(730L, Language.EN)}.
    */
   public Reviews reviews(long id, Language lang) {
-    return new Reviews(
-        json(
-            "reviews",
-            Map.of("id", Checks.appId(id, "id")),
-            Map.of("lang", nullable(Checks.language(lang))),
-            null));
+    return stamp(
+        new Reviews(
+            json(
+                "reviews",
+                Map.of("id", Checks.appId(id, "id")),
+                Map.of("lang", nullable(Checks.language(lang))),
+                null)));
   }
 
   /** Region-locked SKUs. Example: {@code db.regions(730L)}. */
   public DocList<RegionSku> regions(long id) {
-    return DocList.of(
-        json("regions", Map.of("id", Checks.appId(id, "id")), null, null), RegionSku::new);
+    return stamp(
+        DocList.of(
+            json("regions", Map.of("id", Checks.appId(id, "id")), null, null), RegionSku::new));
   }
 
   /** CSV dump. A 5-minute snapshot, not JSON. Example: {@code db.exportAppsCsv()}. */
@@ -464,8 +524,8 @@ public final class LudoDb {
    * the wait. Example: {@code db.coalesce(status.ticket)}.
    */
   public CoalescePending coalesce(String ticket) {
-    return new CoalescePending(
-        json("coalesce", Map.of("ticket", Checks.ticket(ticket)), null, null));
+    return stamp(
+        new CoalescePending(json("coalesce", Map.of("ticket", Checks.ticket(ticket)), null, null)));
   }
 
   /**
@@ -473,9 +533,10 @@ public final class LudoDb {
    * db.integrity(730L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
   public DocList<FingerprintRow> integrity(long id, Object from, Object to) {
-    return DocList.of(
-        json("integrity", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
-        FingerprintRow::new);
+    return stamp(
+        DocList.of(
+            json("integrity", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
+            FingerprintRow::new));
   }
 
   /**
@@ -483,13 +544,14 @@ public final class LudoDb {
    * db.integrityForPlayers(730L, 1000L)}.
    */
   public DocList<FingerprintRow> integrityForPlayers(long id, long players) {
-    return DocList.of(
-        json(
-            "integrityForPlayers",
-            Map.of("id", Checks.appId(id, "id"), "players", Checks.appId(players, "players")),
-            null,
-            null),
-        FingerprintRow::new);
+    return stamp(
+        DocList.of(
+            json(
+                "integrityForPlayers",
+                Map.of("id", Checks.appId(id, "id"), "players", Checks.appId(players, "players")),
+                null,
+                null),
+            FingerprintRow::new));
   }
 
   /**
@@ -498,8 +560,9 @@ public final class LudoDb {
    * Instant.parse("2023-11-14T22:13:20Z"))))}.
    */
   public PlayerVerifyResponse verifyIntegrity(List<PlayerSample> items) {
-    return new PlayerVerifyResponse(
-        json("verifyIntegrity", null, null, Map.of("items", Checks.playerItems(items))));
+    return stamp(
+        new PlayerVerifyResponse(
+            json("verifyIntegrity", null, null, Map.of("items", Checks.playerItems(items)))));
   }
 
   /**
@@ -508,8 +571,9 @@ public final class LudoDb {
    * fp, Instant.parse("2023-11-14T22:13:20Z"))))}.
    */
   public BuildVerifyResponse verifyBuilds(List<BuildSample> items) {
-    return new BuildVerifyResponse(
-        json("verifyBuilds", null, null, Map.of("items", Checks.buildItems(items))));
+    return stamp(
+        new BuildVerifyResponse(
+            json("verifyBuilds", null, null, Map.of("items", Checks.buildItems(items)))));
   }
 
   /**
@@ -540,6 +604,7 @@ public final class LudoDb {
     if (response.status() < 200 || response.status() >= 300) {
       throw Wire.httpError(response.status(), response.text(), path);
     }
+    remember(response.headers());
     return Wire.parse(response.text(), response.status(), path);
   }
 
@@ -551,6 +616,7 @@ public final class LudoDb {
     if (response.status() < 200 || response.status() >= 300) {
       throw Wire.httpError(response.status(), response.text(), rendered);
     }
+    remember(response.headers());
     return response.text();
   }
 

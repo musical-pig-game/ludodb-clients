@@ -25,7 +25,11 @@ export class JsonDoc {
     known: readonly string[],
   ) {
     this.#known = new Set(known);
+    this.sha = null;
   }
+
+  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */
+  sha: string | null;
 
   field(name: string): unknown {
     if (!isRecord(this.raw)) return undefined;
@@ -51,7 +55,11 @@ export class DocList<T> {
   ) {
     const rows = Array.isArray(raw) ? raw : [];
     this.items = rows.filter(isRecord).map((row) => new item(row));
+    this.sha = null;
   }
+
+  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */
+  sha: string | null;
 
   get size(): number {
     return this.items.length;
@@ -1533,5 +1541,10 @@ export class StudioResult {
   constructor(
     readonly apps: DocList<AppCard>,
     readonly total: number | null,
-  ) {}
+  ) {
+    this.sha = null;
+  }
+
+  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */
+  sha: string | null;
 }

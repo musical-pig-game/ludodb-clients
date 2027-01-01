@@ -54,6 +54,7 @@ import {
   buildQuery,
   fillPath,
   flag,
+  contentSha,
   headerInt,
   normalizeBase,
   normalizeIds,
@@ -285,6 +286,19 @@ describe("validation helpers", () => {
     expect(
       headerInt({ "x-studio-total": "9".repeat(20) }, "x-studio-total"),
     ).toBeNull();
+    const sha =
+      "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772";
+    expect(contentSha({})).toBeNull();
+    expect(contentSha({ other: "1" })).toBeNull();
+    expect(contentSha({ "X-Content-SHA256": "  " })).toBeNull();
+    expect(contentSha({ "x-content-sha256": "ab" })).toBeNull();
+    expect(contentSha({ "x-content-sha256": "g".repeat(64) })).toBeNull();
+    expect(
+      contentSha({
+        other: "1",
+        "X-Content-SHA256": `  ${sha.toUpperCase()}  `,
+      }),
+    ).toBe(sha);
   });
 
   it("normalizes verify payloads", () => {
@@ -747,6 +761,55 @@ describe("LudoDb HTTP", () => {
 
   it("rejects an unknown operation name", () => {
     expect(() => operation("missing" as "health")).toThrow(/unknown operation/);
+  });
+
+  it("reads X-Content-SHA256 from the response, not the body", async () => {
+    const sha =
+      "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772";
+    const { transport } = scripted([
+      wire(200, JSON.stringify({ ok: true }), {
+        "X-Content-SHA256": sha.toUpperCase(),
+      }),
+      wire(200, JSON.stringify([{ appid: 730 }]), { "X-Content-SHA256": sha }),
+      wire(200, JSON.stringify([{ appid: 730 }]), {
+        "X-Content-SHA256": sha,
+        "x-studio-total": "3",
+      }),
+      wire(200, JSON.stringify({ ok: false })),
+      wire(200, "appid,name\n", { "X-Content-SHA256": "zz" }),
+      wire(200, "appid,name\n", { "X-Content-SHA256": sha }),
+      wire(202, JSON.stringify({ ticket: "t1" }), {
+        "X-Content-SHA256": "b".repeat(64),
+      }),
+      wire(200, JSON.stringify({ ok: true }), { "X-Content-SHA256": sha }),
+    ]);
+    const db = new LudoDb({
+      transport,
+      followCoalesce: true,
+      coalesceIntervalMs: 0,
+      coalesceAttempts: 2,
+    });
+    const health = await db.health();
+    expect(health.sha).toBe(sha);
+    expect(db.sha).toBe(sha);
+    expect(health.field("sha")).toBeUndefined();
+    const charts = await db.chartsPlayers();
+    expect(charts.sha).toBe(sha);
+    expect(charts.get(0).sha).toBeNull();
+    const studio = await db.studio({ name: "Valve" });
+    expect(studio.sha).toBe(sha);
+    expect(studio.apps.sha).toBeNull();
+    expect(studio.total).toBe(3);
+    const pulse = await db.pulse();
+    expect(pulse.sha).toBeNull();
+    expect(db.sha).toBeNull();
+    await expect(db.exportAppsCsv()).resolves.toBe("appid,name\n");
+    expect(db.sha).toBeNull();
+    await expect(db.exportAppsCsv()).resolves.toBe("appid,name\n");
+    expect(db.sha).toBe(sha);
+    const again = await db.health();
+    expect(again.sha).toBe(sha);
+    expect(db.sha).toBe(sha);
   });
 });
 

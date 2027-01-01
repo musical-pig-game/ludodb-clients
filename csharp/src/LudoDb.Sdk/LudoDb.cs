@@ -51,6 +51,9 @@ public sealed class LudoDb
             Apps = apps;
             Total = total;
         }
+
+        /// <summary>X-Content-SHA256 for this response, or null when the endpoint did not send it.</summary>
+        public string? Sha { get; internal set; }
     }
 
     /// <summary>Settings for one client. Null fields keep the defaults.</summary>
@@ -97,6 +100,9 @@ public sealed class LudoDb
     private readonly Action<int> sleep;
     private readonly Gate gate;
 
+    /// <summary>X-Content-SHA256 from the latest successful response, or null when it sent none.</summary>
+    public string? Sha { get; private set; }
+
     /// <summary>Client for https://api.ludodb.com. The gate is off and busy tickets are not followed.</summary>
     public LudoDb()
         : this(null)
@@ -133,23 +139,23 @@ public sealed class LudoDb
 
     /// <summary>Service health.</summary>
     /// <example><code>db.Health()</code></example>
-    public Health Health() => new(Json("Health", null, null, null));
+    public Health Health() => Stamp(new Health(Json("Health", null, null, null)));
 
     /// <summary>Homepage rails. Each key is a list of app cards.</summary>
     /// <example><code>db.Pulse()</code></example>
-    public Pulse Pulse() => new(Json("Pulse", null, null, null));
+    public Pulse Pulse() => Stamp(new Pulse(Json("Pulse", null, null, null)));
 
     /// <summary>Full sampled catalog. <paramref name="cc"/> is a <see cref="Country"/>, such as <see cref="Country.US"/>.</summary>
     /// <example><code>db.Catalog(Country.US)</code></example>
-    public DocList<AppCard> Catalog(Country? cc) => DocList<AppCard>.Of(Json("Catalog", null, One("cc", Nullable(cc?.Value())), null), node => new AppCard(node));
+    public DocList<AppCard> Catalog(Country? cc) => Stamp(DocList<AppCard>.Of(Json("Catalog", null, One("cc", Nullable(cc?.Value())), null), node => new AppCard(node)));
 
     /// <summary>Slim catalog cards for list pages.</summary>
     /// <example><code>db.CatalogLite(Country.US)</code></example>
-    public DocList<AppCard> CatalogLite(Country? cc) => DocList<AppCard>.Of(Json("CatalogLite", null, One("cc", Nullable(cc?.Value())), null), node => new AppCard(node));
+    public DocList<AppCard> CatalogLite(Country? cc) => Stamp(DocList<AppCard>.Of(Json("CatalogLite", null, One("cc", Nullable(cc?.Value())), null), node => new AppCard(node)));
 
     /// <summary>Summed in-game count over time. <paramref name="from"/> and <paramref name="to"/> are a pair: a date string, unix seconds, <see cref="DateOnly"/>, <see cref="DateTime"/>, or <see cref="DateTimeOffset"/>.</summary>
     /// <example><code>db.CatalogCcu(new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7))</code></example>
-    public CatalogCcu CatalogCcu(object? from, object? to) => new(Json("CatalogCcu", null, Checks.Window(from, to), null));
+    public CatalogCcu CatalogCcu(object? from, object? to) => Stamp(new CatalogCcu(Json("CatalogCcu", null, Checks.Window(from, to), null)));
 
     /// <summary>Titles for one developer or publisher. <see cref="StudioResult.Total"/> is the X-Studio-Total header.</summary>
     /// <example><code>db.Studio(Studios.MusicalPig, Country.US)</code></example>
@@ -157,57 +163,57 @@ public sealed class LudoDb
     {
         var response = Call("Studio", null, Pair("name", Checks.Name(name), "cc", cc?.Value()), null, false);
         var data = FinishJson(response, "/api/v1/studio");
-        return new StudioResult(DocList<AppCard>.Of(data, node => new AppCard(node)), Checks.HeaderInt(response.Headers, "x-studio-total"));
+        return Stamp(new StudioResult(DocList<AppCard>.Of(data, node => new AppCard(node)), Checks.HeaderInt(response.Headers, "x-studio-total")));
     }
 
     /// <summary>Most played (top 100).</summary>
     /// <example><code>db.ChartsPlayers()</code></example>
-    public DocList<AppCard> ChartsPlayers() => DocList<AppCard>.Of(Json("ChartsPlayers", null, null, null), node => new AppCard(node));
+    public DocList<AppCard> ChartsPlayers() => Stamp(DocList<AppCard>.Of(Json("ChartsPlayers", null, null, null), node => new AppCard(node)));
 
     /// <summary>Hidden gems filter.</summary>
     /// <example><code>db.ChartsGems()</code></example>
-    public DocList<AppCard> ChartsGems() => DocList<AppCard>.Of(Json("ChartsGems", null, null, null), node => new AppCard(node));
+    public DocList<AppCard> ChartsGems() => Stamp(DocList<AppCard>.Of(Json("ChartsGems", null, null, null), node => new AppCard(node)));
 
     /// <summary>Most opened titles. Query text and IPs are not stored.</summary>
     /// <example><code>db.ChartsLookups()</code></example>
-    public DocList<LookupRow> ChartsLookups() => DocList<LookupRow>.Of(Json("ChartsLookups", null, null, null), node => new LookupRow(node));
+    public DocList<LookupRow> ChartsLookups() => Stamp(DocList<LookupRow>.Of(Json("ChartsLookups", null, null, null), node => new LookupRow(node)));
 
     /// <summary>Titles that appeared in search. The search string is not stored.</summary>
     /// <example><code>db.ChartsSearches()</code></example>
-    public DocList<LookupRow> ChartsSearches() => DocList<LookupRow>.Of(Json("ChartsSearches", null, null, null), node => new LookupRow(node));
+    public DocList<LookupRow> ChartsSearches() => Stamp(DocList<LookupRow>.Of(Json("ChartsSearches", null, null, null), node => new LookupRow(node)));
 
     /// <summary>Unusual in-game counts versus that title's typical hour of week.</summary>
     /// <example><code>db.ChartsMovers()</code></example>
-    public DocList<MoverRow> ChartsMovers() => DocList<MoverRow>.Of(Json("ChartsMovers", null, null, null), node => new MoverRow(node));
+    public DocList<MoverRow> ChartsMovers() => Stamp(DocList<MoverRow>.Of(Json("ChartsMovers", null, null, null), node => new MoverRow(node)));
 
     /// <summary>Released titles. <paramref name="days"/> is a <see cref="Lookback"/> member.</summary>
     /// <example><code>db.ChartsNew(Lookback.Days90)</code></example>
-    public DocList<NewReleaseRow> ChartsNew(Lookback? days) => DocList<NewReleaseRow>.Of(Json("ChartsNew", null, One("days", days == null ? null : days.Value.Value()), null), node => new NewReleaseRow(node));
+    public DocList<NewReleaseRow> ChartsNew(Lookback? days) => Stamp(DocList<NewReleaseRow>.Of(Json("ChartsNew", null, One("days", days == null ? null : days.Value.Value()), null), node => new NewReleaseRow(node)));
 
     /// <summary>Current chart discounts for a region.</summary>
     /// <example><code>db.ChartsDeals(Country.US)</code></example>
-    public DocList<ChartDealRow> ChartsDeals(Country? cc) => DocList<ChartDealRow>.Of(Json("ChartsDeals", null, One("cc", Nullable(cc?.Value())), null), node => new ChartDealRow(node));
+    public DocList<ChartDealRow> ChartsDeals(Country? cc) => Stamp(DocList<ChartDealRow>.Of(Json("ChartsDeals", null, One("cc", Nullable(cc?.Value())), null), node => new ChartDealRow(node)));
 
     /// <summary>Upcoming releases.</summary>
     /// <example><code>db.ChartsUpcoming()</code></example>
-    public DocList<UpcomingRow> ChartsUpcoming() => DocList<UpcomingRow>.Of(Json("ChartsUpcoming", null, null, null), node => new UpcomingRow(node));
+    public DocList<UpcomingRow> ChartsUpcoming() => Stamp(DocList<UpcomingRow>.Of(Json("ChartsUpcoming", null, null, null), node => new UpcomingRow(node)));
 
     /// <summary>Player-poll bands and the tracked in-game ladder.</summary>
     /// <example><code>db.ChartsTracked()</code></example>
-    public TrackedChart ChartsTracked() => new(Json("ChartsTracked", null, null, null));
+    public TrackedChart ChartsTracked() => Stamp(new TrackedChart(Json("ChartsTracked", null, null, null)));
 
     /// <summary>Tag breakdown. <see cref="TagScope.Catalog"/> and <see cref="TagKind.User"/> are the documented filters.</summary>
     /// <example><code>db.ChartsTags(TagScope.Catalog, TagKind.User)</code></example>
     public TagChart ChartsTags(TagScope? scope, TagKind? type)
     {
-        return new(Json("ChartsTags", null, Pair("scope", scope == null ? null : scope.Value.Value(), "type", type == null ? null : type.Value.Value()), null));
+        return Stamp(new TagChart(Json("ChartsTags", null, Pair("scope", scope == null ? null : scope.Value.Value(), "type", type == null ? null : type.Value.Value()), null)));
     }
 
     /// <summary>Daily mean concurrent players, last 12 months. When more than one filter is set, appid wins.</summary>
     /// <example><code>db.SceneHeatmap(null, Studios.Valve, null)</code></example>
     public Heatmap SceneHeatmap(string? tag, string? studio, long? appid)
     {
-        return new(Json(
+        return Stamp(new Heatmap(Json(
             "SceneHeatmap",
             null,
             Triple(
@@ -217,49 +223,49 @@ public sealed class LudoDb
                 Checks.Token(studio),
                 "appid",
                 appid == null ? null : Checks.AppId(appid.Value, "appid")),
-            null));
+            null)));
     }
 
     /// <summary>Sale calendar.</summary>
     /// <example><code>db.Sales()</code></example>
-    public DocList<SaleEvent> Sales() => DocList<SaleEvent>.Of(Json("Sales", null, null, null), node => new SaleEvent(node));
+    public DocList<SaleEvent> Sales() => Stamp(DocList<SaleEvent>.Of(Json("Sales", null, null, null), node => new SaleEvent(node)));
 
     /// <summary>Current discounts for a region.</summary>
     /// <example><code>db.Deals(Country.US)</code></example>
-    public DocList<Deal> Deals(Country? cc) => DocList<Deal>.Of(Json("Deals", null, One("cc", Nullable(cc?.Value())), null), node => new Deal(node));
+    public DocList<Deal> Deals(Country? cc) => Stamp(DocList<Deal>.Of(Json("Deals", null, One("cc", Nullable(cc?.Value())), null), node => new Deal(node)));
 
     /// <summary>Recent depot build IDs.</summary>
     /// <example><code>db.Updates()</code></example>
-    public DocList<UpdateRow> Updates() => DocList<UpdateRow>.Of(Json("Updates", null, null, null), node => new UpdateRow(node));
+    public DocList<UpdateRow> Updates() => Stamp(DocList<UpdateRow>.Of(Json("Updates", null, null, null), node => new UpdateRow(node)));
 
     /// <summary>No-edit statement.</summary>
     /// <example><code>db.Policy()</code></example>
-    public Policy Policy() => new(Json("Policy", null, null, null));
+    public Policy Policy() => Stamp(new Policy(Json("Policy", null, null, null)));
 
     /// <summary>Title search. <paramref name="q"/> is at most 80 characters. <paramref name="local"/> skips the store fallback.</summary>
     /// <example><code>db.SearchApps("counter", true)</code></example>
     public DocList<AppCard> SearchApps(string? q, bool? local)
     {
-        return DocList<AppCard>.Of(Json("SearchApps", null, Pair("q", Checks.OptionalQuery(q), "local", Checks.Flag(local)), null), node => new AppCard(node));
+        return Stamp(DocList<AppCard>.Of(Json("SearchApps", null, Pair("q", Checks.OptionalQuery(q), "local", Checks.Flag(local)), null), node => new AppCard(node)));
     }
 
     /// <summary>App card. <paramref name="cc"/> adds regional price fields. Pass <see cref="Country.US"/>, not a raw code.</summary>
     /// <example><code>db.App(730, Country.US)</code></example>
     public AppCard App(long id, Country? cc)
     {
-        return new(Json("App", One("id", Checks.AppId(id, "id")), One("cc", Nullable(cc?.Value())), null));
+        return Stamp(new AppCard(Json("App", One("id", Checks.AppId(id, "id")), One("cc", Nullable(cc?.Value())), null)));
     }
 
     /// <summary>Current players for 1 to 20 titles. Unknown ids are omitted by the server.</summary>
     /// <example><code>db.AppsPlayers(new object[] { 730L, 570L })</code></example>
     public DocList<PlayerSnapshot> AppsPlayers(IReadOnlyList<object> ids)
     {
-        return DocList<PlayerSnapshot>.Of(Json("AppsPlayers", null, One("ids", Checks.Ids(ids)), null), node => new PlayerSnapshot(node));
+        return Stamp(DocList<PlayerSnapshot>.Of(Json("AppsPlayers", null, One("ids", Checks.Ids(ids)), null), node => new PlayerSnapshot(node)));
     }
 
     /// <summary>Same tags, similar review volume.</summary>
     /// <example><code>db.SimilarApps(730)</code></example>
-    public DocList<AppCard> SimilarApps(long id) => DocList<AppCard>.Of(Json("SimilarApps", One("id", Checks.AppId(id, "id")), null, null), node => new AppCard(node));
+    public DocList<AppCard> SimilarApps(long id) => Stamp(DocList<AppCard>.Of(Json("SimilarApps", One("id", Checks.AppId(id, "id")), null, null), node => new AppCard(node)));
 
     /// <summary>Player series. <paramref name="lite"/> asks for the short shape. <paramref name="from"/> and <paramref name="to"/> are a pair, at most 7 days.</summary>
     /// <example><code>db.Players(730, true, new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7))</code></example>
@@ -267,27 +273,27 @@ public sealed class LudoDb
     {
         var query = new Dictionary<string, object?> { ["lite"] = Checks.Flag(lite) };
         foreach (var pair in Checks.Window(from, to)) query[pair.Key] = pair.Value;
-        return new(Json("Players", One("id", Checks.AppId(id, "id")), query, null));
+        return Stamp(new PlayerSeries(Json("Players", One("id", Checks.AppId(id, "id")), query, null)));
     }
 
     /// <summary>CCU rank and the chart update timer (5m, 15m, 1h, 4h).</summary>
     /// <example><code>db.Rank(730)</code></example>
-    public AppRank Rank(long id) => new(Json("Rank", One("id", Checks.AppId(id, "id")), null, null));
+    public AppRank Rank(long id) => Stamp(new AppRank(Json("Rank", One("id", Checks.AppId(id, "id")), null, null)));
 
     /// <summary>Player estimates. <paramref name="horizon"/> is a <see cref="Horizon"/> member.</summary>
     /// <example><code>db.Forecast(730, Horizon.Days7)</code></example>
     public Forecast Forecast(long id, Horizon? horizon)
     {
-        return new(Json(
+        return Stamp(new Forecast(Json(
             "Forecast",
             One("id", Checks.AppId(id, "id")),
             One("horizon", horizon == null ? null : horizon.Value.Value()),
-            null));
+            null)));
     }
 
     /// <summary>Regional prices.</summary>
     /// <example><code>db.Prices(730)</code></example>
-    public DocList<RegionalPrice> Prices(long id) => DocList<RegionalPrice>.Of(Json("Prices", One("id", Checks.AppId(id, "id")), null, null), node => new RegionalPrice(node));
+    public DocList<RegionalPrice> Prices(long id) => Stamp(DocList<RegionalPrice>.Of(Json("Prices", One("id", Checks.AppId(id, "id")), null, null), node => new RegionalPrice(node)));
 
     /// <summary>Price history and historical low. <paramref name="cc"/> is a <see cref="Country"/>.</summary>
     /// <example><code>db.PriceHistory(730, Country.US, new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7))</code></example>
@@ -295,30 +301,30 @@ public sealed class LudoDb
     {
         var query = new Dictionary<string, object?> { ["cc"] = cc?.Value() };
         foreach (var pair in Checks.Window(from, to)) query[pair.Key] = pair.Value;
-        return new(Json("PriceHistory", One("id", Checks.AppId(id, "id")), query, null));
+        return Stamp(new PriceHistory(Json("PriceHistory", One("id", Checks.AppId(id, "id")), query, null)));
     }
 
     /// <summary>Depot build history. <paramref name="from"/> and <paramref name="to"/> are optional and inclusive.</summary>
     /// <example><code>db.Builds(730, new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7))</code></example>
     public DocList<BuildRow> Builds(long id, object? from, object? to)
     {
-        return DocList<BuildRow>.Of(Json("Builds", One("id", Checks.AppId(id, "id")), Checks.Window(from, to), null), node => new BuildRow(node));
+        return Stamp(DocList<BuildRow>.Of(Json("Builds", One("id", Checks.AppId(id, "id")), Checks.Window(from, to), null), node => new BuildRow(node)));
     }
 
     /// <summary>Public Steam news.</summary>
     /// <example><code>db.News(730)</code></example>
-    public DocList<NewsItem> News(long id) => DocList<NewsItem>.Of(Json("News", One("id", Checks.AppId(id, "id")), null, null), node => new NewsItem(node));
+    public DocList<NewsItem> News(long id) => Stamp(DocList<NewsItem>.Of(Json("News", One("id", Checks.AppId(id, "id")), null, null), node => new NewsItem(node)));
 
     /// <summary>Review summary. <paramref name="lang"/> is a <see cref="Language"/>. <see cref="Language.EN"/> is sent as <c>english</c>.</summary>
     /// <example><code>db.Reviews(730, Language.EN)</code></example>
     public Reviews Reviews(long id, Language? lang)
     {
-        return new(Json("Reviews", One("id", Checks.AppId(id, "id")), One("lang", Nullable(lang?.Value())), null));
+        return Stamp(new Reviews(Json("Reviews", One("id", Checks.AppId(id, "id")), One("lang", Nullable(lang?.Value())), null)));
     }
 
     /// <summary>Region-locked SKUs.</summary>
     /// <example><code>db.Regions(730)</code></example>
-    public DocList<RegionSku> Regions(long id) => DocList<RegionSku>.Of(Json("Regions", One("id", Checks.AppId(id, "id")), null, null), node => new RegionSku(node));
+    public DocList<RegionSku> Regions(long id) => Stamp(DocList<RegionSku>.Of(Json("Regions", One("id", Checks.AppId(id, "id")), null, null), node => new RegionSku(node)));
 
     /// <summary>CSV dump. A 5-minute snapshot, not JSON.</summary>
     /// <example><code>db.ExportAppsCsv()</code></example>
@@ -332,39 +338,39 @@ public sealed class LudoDb
     /// <example><code>db.Coalesce(status.Ticket)</code></example>
     public CoalescePending Coalesce(string ticket)
     {
-        return new(Json("Coalesce", One("ticket", Checks.Ticket(ticket)), null, null));
+        return Stamp(new CoalescePending(Json("Coalesce", One("ticket", Checks.Ticket(ticket)), null, null)));
     }
 
     /// <summary>Fingerprints for one title. Omit both ends for the last 7 days. The window is at most 7 days.</summary>
     /// <example><code>db.Integrity(730, new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7))</code></example>
     public DocList<FingerprintRow> Integrity(long id, object? from, object? to)
     {
-        return DocList<FingerprintRow>.Of(Json("Integrity", One("id", Checks.AppId(id, "id")), Checks.Window(from, to), null), node => new FingerprintRow(node));
+        return Stamp(DocList<FingerprintRow>.Of(Json("Integrity", One("id", Checks.AppId(id, "id")), Checks.Window(from, to), null), node => new FingerprintRow(node)));
     }
 
     /// <summary>Fingerprints for one player count. Newest first, at most 100.</summary>
     /// <example><code>db.IntegrityForPlayers(730, 1000)</code></example>
     public DocList<FingerprintRow> IntegrityForPlayers(long id, long players)
     {
-        return DocList<FingerprintRow>.Of(Json(
+        return Stamp(DocList<FingerprintRow>.Of(Json(
             "IntegrityForPlayers",
             Pair("id", Checks.AppId(id, "id"), "players", Checks.AppId(players, "players")),
             null,
-            null), node => new FingerprintRow(node));
+            null), node => new FingerprintRow(node)));
     }
 
     /// <summary>Check player samples. Pass <see cref="PlayerSample"/> values. At most 100.</summary>
     /// <example><code>db.VerifyIntegrity(new[] { PlayerSample.Fingerprint(fp), PlayerSample.Of(730, 1000, DateTimeOffset.Parse("2023-11-14T22:13:20Z")) })</code></example>
     public PlayerVerifyResponse VerifyIntegrity(IReadOnlyList<PlayerSample> items)
     {
-        return new(Json("VerifyIntegrity", null, null, new Dictionary<string, object> { ["items"] = Checks.PlayerItems(items) }));
+        return Stamp(new PlayerVerifyResponse(Json("VerifyIntegrity", null, null, new Dictionary<string, object> { ["items"] = Checks.PlayerItems(items) })));
     }
 
     /// <summary>Check build fingerprints. Pass <see cref="BuildSample"/> values. At most 100.</summary>
     /// <example><code>db.VerifyBuilds(new[] { BuildSample.Fingerprint(fp), BuildSample.Of(730, 731, "public", 1, fp, DateTimeOffset.Parse("2023-11-14T22:13:20Z")) })</code></example>
     public BuildVerifyResponse VerifyBuilds(IReadOnlyList<BuildSample> items)
     {
-        return new(Json("VerifyBuilds", null, null, new Dictionary<string, object> { ["items"] = Checks.BuildItems(items) }));
+        return Stamp(new BuildVerifyResponse(Json("VerifyBuilds", null, null, new Dictionary<string, object> { ["items"] = Checks.BuildItems(items) })));
     }
 
     /// <summary>CSV of fingerprints for the player series this API returns.</summary>
@@ -393,6 +399,7 @@ public sealed class LudoDb
         if (response.Status == 202) throw Wire.Busy(response.Status, response.Text, path);
         if (response.Status < 200 || response.Status >= 300)
             throw Wire.HttpError(response.Status, response.Text, path);
+        Remember(response.Headers);
         return Wire.Parse(response.Text, response.Status, path);
     }
 
@@ -404,7 +411,31 @@ public sealed class LudoDb
         if (response.Status == 202) throw Wire.Busy(response.Status, response.Text, rendered);
         if (response.Status < 200 || response.Status >= 300)
             throw Wire.HttpError(response.Status, response.Text, rendered);
+        Remember(response.Headers);
         return response.Text;
+    }
+
+    private void Remember(IReadOnlyDictionary<string, string>? headers)
+    {
+        Sha = Checks.ContentSha(headers);
+    }
+
+    private T Stamp<T>(T doc) where T : JsonDoc
+    {
+        doc.Sha = Sha;
+        return doc;
+    }
+
+    private DocList<T> Stamp<T>(DocList<T> list) where T : JsonDoc
+    {
+        list.Sha = Sha;
+        return list;
+    }
+
+    private StudioResult Stamp(StudioResult result)
+    {
+        result.Sha = Sha;
+        return result;
     }
 
     private Wire.Response Call(

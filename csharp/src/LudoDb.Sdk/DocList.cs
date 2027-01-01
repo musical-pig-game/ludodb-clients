@@ -41,6 +41,9 @@ public sealed class DocList<T> where T : JsonDoc
     /// <summary>The documented object at index.</summary>
     public T this[int index] => items[index];
 
+    /// <summary>X-Content-SHA256 for this response, or null when the endpoint did not send it.</summary>
+    public string? Sha { get; internal set; }
+
     /// <summary>Wrap a JSON array. A non-array becomes an empty list and keeps the original value on <see cref="Raw"/>.</summary>
     public static DocList<T> Of(JsonNode? raw, Func<JsonNode, T> map)
     {

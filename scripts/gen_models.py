@@ -504,6 +504,7 @@ def emit_python():
         "    def __init__(self, raw, known):",
         "        self.raw = raw",
         "        self._known = set(known)",
+        "        self.sha = None",
         "",
         "    def field(self, name):",
         '        """The JSON value at name, including a key the documented type omits."""',
@@ -523,6 +524,7 @@ def emit_python():
         "        self.raw = raw",
         "        rows = raw if isinstance(raw, list) else []",
         "        self.items = [item(row) for row in rows if isinstance(row, dict)]",
+        "        self.sha = None",
         "",
         "    def __iter__(self):",
         "        return iter(self.items)",
@@ -614,6 +616,7 @@ def emit_python():
     lines.append("    def __init__(self, apps, total):")
     lines.append("        self.apps = apps")
     lines.append("        self.total = total")
+    lines.append("        self.sha = None")
     lines.append("")
     (ROOT / "python/src/ludodb/models.py").write_text("\n".join(lines))
 
@@ -665,7 +668,11 @@ def emit_ts():
         "    known: readonly string[],",
         "  ) {",
         "    this.#known = new Set(known);",
+        "    this.sha = null;",
         "  }",
+        "",
+        "  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */",
+        "  sha: string | null;",
         "",
         "  field(name: string): unknown {",
         "    if (!isRecord(this.raw)) return undefined;",
@@ -691,7 +698,11 @@ def emit_ts():
         "  ) {",
         "    const rows = Array.isArray(raw) ? raw : [];",
         "    this.items = rows.filter(isRecord).map((row) => new item(row));",
+        "    this.sha = null;",
         "  }",
+        "",
+        "  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */",
+        "  sha: string | null;",
         "",
         "  get size(): number {",
         "    return this.items.length;",
@@ -782,7 +793,14 @@ def emit_ts():
     lines.append("  constructor(")
     lines.append("    readonly apps: DocList<AppCard>,")
     lines.append("    readonly total: number | null,")
-    lines.append("  ) {}")
+    lines.append("  ) {")
+    lines.append("    this.sha = null;")
+    lines.append("  }")
+    lines.append("")
+    lines.append(
+        "  /** X-Content-SHA256 for this response, or null when the endpoint did not send it. */"
+    )
+    lines.append("  sha: string | null;")
     lines.append("}")
     lines.append("")
     (ROOT / "typescript/src/models.ts").write_text("\n".join(lines))
@@ -833,6 +851,17 @@ public abstract class JsonDoc {
               if (!known.contains(entry.getKey())) extra.put(entry.getKey(), entry.getValue());
             });
     return extra;
+  }
+
+  private String sha;
+
+  /** {@code X-Content-SHA256} for this response, or null when the endpoint did not send it. */
+  public final String sha() {
+    return sha;
+  }
+
+  final void sha(String value) {
+    this.sha = value;
   }
 }
 """
@@ -960,6 +989,17 @@ public final class DocList<T> {
   public T get(int index) {
     return items.get(index);
   }
+
+  private String sha;
+
+  /** {@code X-Content-SHA256} for this response, or null when the endpoint did not send it. */
+  public String sha() {
+    return sha;
+  }
+
+  void sha(String value) {
+    this.sha = value;
+  }
 }
 """
     )
@@ -1005,6 +1045,9 @@ public abstract class JsonDoc
         }
         return extra;
     }
+
+    /// <summary>X-Content-SHA256 for this response, or null when the endpoint did not send it.</summary>
+    public string? Sha { get; internal set; }
 }
 """
     )
@@ -1127,6 +1170,9 @@ public sealed class DocList<T> where T : JsonDoc
     public int Size => items.Count;
 
     public T this[int index] => items[index];
+
+    /// <summary>X-Content-SHA256 for this response, or null when the endpoint did not send it.</summary>
+    public string? Sha { get; internal set; }
 
     public static DocList<T> Of(JsonNode? raw, Func<JsonNode, T> map)
     {

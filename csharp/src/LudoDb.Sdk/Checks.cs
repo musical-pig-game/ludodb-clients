@@ -236,6 +236,19 @@ static class Checks
         return value;
     }
 
+    internal static string? ContentSha(IReadOnlyDictionary<string, string>? headers)
+    {
+        if (headers == null) return null;
+        string? raw = null;
+        foreach (var pair in headers)
+        {
+            if (pair.Key.Equals("x-content-sha256", StringComparison.OrdinalIgnoreCase)) raw = pair.Value;
+        }
+        if (raw == null) return null;
+        var text = raw.Trim().ToLowerInvariant();
+        return Hex.IsMatch(text) ? text : null;
+    }
+
     private static void Bound(string name, string value)
     {
         if (Day.IsMatch(value))

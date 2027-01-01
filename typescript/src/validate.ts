@@ -309,3 +309,12 @@ export function headerInt(
   const value = Number(raw.trim());
   return Number.isSafeInteger(value) ? value : null;
 }
+
+export function contentSha(headers: Record<string, string>): string | null {
+  const raw = Object.entries(headers).find(
+    ([key]) => key.toLowerCase() === "x-content-sha256",
+  )?.[1];
+  if (raw == null) return null;
+  const text = raw.trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(text) ? text : null;
+}

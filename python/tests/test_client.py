@@ -47,6 +47,7 @@ from ludodb.samples import (
 )
 from ludodb.validate import (
     build_query,
+    content_sha,
     fill_path,
     flag,
     header_int,
@@ -254,6 +255,15 @@ def test_validation_helpers():
     assert header_int({"x-studio-total": "nope"}, "x-studio-total") is None
     assert header_int({"x-studio-total": "42"}, "x-studio-total") == 42
     assert header_int({"x-studio-total": "9" * 20}, "x-studio-total") is None
+    sha = "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    assert content_sha(None) is None
+    assert content_sha({}) is None
+    assert content_sha({"other": "1"}) is None
+    assert content_sha({"X-Content-SHA256": None}) is None
+    assert content_sha({"X-Content-SHA256": "  "}) is None
+    assert content_sha({"X-Content-SHA256": "ab"}) is None
+    assert content_sha({"X-Content-SHA256": "g" * 64}) is None
+    assert content_sha({"other": "1", "X-Content-SHA256": "  " + sha.upper() + "  "}) == sha
 
     digest = "A" * 64
     assert normalize_player_items([PlayerSample.fingerprint(digest)]) == ["a" * 64]
@@ -538,6 +548,44 @@ def test_client_errors_and_coalesce():
     assert live.scene_heatmap().raw == [{"appid": 1}]
     with pytest.raises(KeyError):
         operation("missing")
+
+
+def test_content_sha_is_the_response_header():
+    sha = "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    transport, _urls = scripted(
+        [
+            (200, {"X-Content-SHA256": sha.upper()}, json.dumps({"ok": True})),
+            (200, {"X-Content-SHA256": sha}, json.dumps([{"appid": 730}])),
+            (200, {"X-Content-SHA256": sha, "x-studio-total": "3"}, json.dumps([{"appid": 730}])),
+            (200, {}, json.dumps({"ok": False})),
+            (200, {"X-Content-SHA256": "zz"}, "appid,name\n"),
+            (200, {"X-Content-SHA256": sha}, "appid,name\n"),
+            (202, {"X-Content-SHA256": "b" * 64}, json.dumps({"ticket": "t1"})),
+            (200, {"X-Content-SHA256": sha}, json.dumps({"ok": True})),
+        ]
+    )
+    db = LudoDb(transport=transport, follow_coalesce=True, coalesce_interval_s=0, coalesce_attempts=2)
+    health = db.health()
+    assert health.sha == sha
+    assert db.sha == sha
+    assert health.field("sha") is None
+    charts = db.charts_players()
+    assert charts.sha == sha
+    assert charts[0].sha is None
+    studio = db.studio("Valve")
+    assert studio.sha == sha
+    assert studio.apps.sha is None
+    assert studio.total == 3
+    pulse = db.pulse()
+    assert pulse.sha is None
+    assert db.sha is None
+    assert db.export_apps_csv() == "appid,name\n"
+    assert db.sha is None
+    assert db.export_apps_csv() == "appid,name\n"
+    assert db.sha == sha
+    again = db.health()
+    assert again.sha == sha
+    assert db.sha == sha
 
 
 class Handler(BaseHTTPRequestHandler):

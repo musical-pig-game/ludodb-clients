@@ -389,6 +389,57 @@ public class ClientTest
         Assert.Throws<LudoDbException>(() => new LudoDb(new LudoDb.Options { BaseUrl = "http://127.0.0.1:1", CoalesceIntervalMs = 0, CoalesceAttempts = 1 }).Health());
     }
 
+    [Fact]
+    public void ContentShaHeader()
+    {
+        const string sha = "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772";
+        Assert.Null(Checks.ContentSha(null));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string>()));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string> { ["other"] = "1" }));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string> { ["X-Content-SHA256"] = null! }));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string> { ["x-content-sha256"] = "  " }));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string> { ["x-content-sha256"] = "ab" }));
+        Assert.Null(Checks.ContentSha(new Dictionary<string, string> { ["x-content-sha256"] = new string('g', 64) }));
+        Assert.Equal(sha, Checks.ContentSha(new Dictionary<string, string> { ["X-Content-SHA256"] = "  " + sha.ToUpperInvariant() + "  " }));
+
+        var script = new List<Wire.Response>();
+        Wire.ITransport transport = new Script((method, url, headers, body) => script[0].AlsoRemove(script));
+        script.Add(Resp(200, "{\"ok\":true}", new Dictionary<string, string> { ["X-Content-SHA256"] = sha.ToUpperInvariant() }));
+        script.Add(Resp(200, "[{\"appid\":730}]", new Dictionary<string, string> { ["X-Content-SHA256"] = sha }));
+        script.Add(Resp(200, "[{\"appid\":730}]", new Dictionary<string, string> { ["X-Content-SHA256"] = sha, ["x-studio-total"] = "3" }));
+        script.Add(Resp(200, "{\"ok\":false}"));
+        script.Add(Resp(200, "appid,name\n", new Dictionary<string, string> { ["X-Content-SHA256"] = "zz" }));
+        script.Add(Resp(200, "appid,name\n", new Dictionary<string, string> { ["X-Content-SHA256"] = sha }));
+        script.Add(Resp(202, "{\"ticket\":\"t1\"}", new Dictionary<string, string> { ["X-Content-SHA256"] = new string('b', 64) }));
+        script.Add(Resp(200, "{\"ok\":true}", new Dictionary<string, string> { ["X-Content-SHA256"] = sha }));
+        var db = new LudoDb(new LudoDb.Options
+        {
+            Transport = transport,
+            FollowCoalesce = true,
+            CoalesceIntervalMs = 0,
+            CoalesceAttempts = 2,
+        });
+        var health = db.Health();
+        Assert.Equal(sha, health.Sha);
+        Assert.Equal(sha, db.Sha);
+        Assert.Null(health.Field("sha"));
+        var charts = db.ChartsPlayers();
+        Assert.Equal(sha, charts.Sha);
+        Assert.Null(charts[0].Sha);
+        var studio = db.Studio("Valve", null);
+        Assert.Equal(sha, studio.Sha);
+        Assert.Null(studio.Apps.Sha);
+        Assert.Equal(3L, studio.Total);
+        Assert.Null(db.Pulse().Sha);
+        Assert.Null(db.Sha);
+        Assert.Equal("appid,name\n", db.ExportAppsCsv());
+        Assert.Null(db.Sha);
+        Assert.Equal("appid,name\n", db.ExportAppsCsv());
+        Assert.Equal(sha, db.Sha);
+        Assert.Equal(sha, db.Health().Sha);
+        Assert.Equal(sha, db.Sha);
+    }
+
     private static LudoDb Client(Wire.ITransport transport, bool follow, int attempts, Action<int>? sleep, string? agent = null, bool omit = false)
     {
         return new LudoDb(new LudoDb.Options

@@ -55,4 +55,15 @@ public final class DocList<T> {
   public T get(int index) {
     return items.get(index);
   }
+
+  private String sha;
+
+  /** {@code X-Content-SHA256} for this response, or null when the endpoint did not send it. */
+  public String sha() {
+    return sha;
+  }
+
+  void sha(String value) {
+    this.sha = value;
+  }
 }

@@ -255,3 +255,18 @@ def header_int(headers, name):
     if value > 2**53 - 1:
         return None
     return value
+
+
+def content_sha(headers):
+    if not headers:
+        return None
+    raw = None
+    for key, value in headers.items():
+        if str(key).lower() == "x-content-sha256":
+            raw = value
+    if raw is None:
+        return None
+    text = str(raw).strip().lower()
+    if len(text) != 64 or any(ch not in "0123456789abcdef" for ch in text):
+        return None
+    return text
