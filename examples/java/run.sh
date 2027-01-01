@@ -55,8 +55,9 @@ import com.ludodb.sdk.RateLimit;
 public class Run {
   public static void main(String[] args) {
     LudoDb db = new LudoDb(null, null, false, null, true, 250L, 8, null, RateLimit.paced());
-    System.out.println(db.health().path("catalog").path("titles").asInt());
-    System.out.println(db.app(730L, null).path("name").asText());
+    var catalog = db.health().catalog();
+    System.out.println(catalog == null ? null : catalog.titles());
+    System.out.println(db.app(730L, null).name());
     System.out.println(db.ticketStatus().state);
   }
 }
