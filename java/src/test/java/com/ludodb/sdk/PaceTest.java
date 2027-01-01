@@ -58,7 +58,7 @@ class PaceTest {
     assertThrows(LudoDbRateLimitException.class, client::health);
     assertEquals(10_000L, client.rateLimitStatus().cooldownRemainingMs);
     assertEquals(1, client.rateLimitStatus().requestsInLastMinute);
-    assertTrue(client.health().get("ok").asBoolean());
+    assertEquals(true, client.health().ok());
     assertEquals(List.of(10_000L), slept);
     assertEquals(2, client.rateLimitStatus().requestsInLastMinute);
     assertEquals(1, client.rateLimitStatus().requestsInLast10Seconds);
@@ -234,7 +234,7 @@ class PaceTest {
             millis -> {},
             RateLimit.off(),
             () -> 0L);
-    assertTrue(holder[0].health().get("ok").asBoolean());
+    assertEquals(true, holder[0].health().ok());
     assertEquals(List.of(TicketState.WAITING, TicketState.WAITING), seen);
     TicketStatus status = holder[0].ticketStatus();
     assertEquals("ticket_1", status.ticket);

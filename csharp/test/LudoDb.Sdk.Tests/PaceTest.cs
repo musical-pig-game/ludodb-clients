@@ -45,7 +45,7 @@ public class PaceTest
         Assert.Throws<LudoDbRateLimitException>(() => client.Health());
         Assert.Equal(10_000, client.RateLimitStatus().CooldownRemainingMs);
         Assert.Equal(1, client.RateLimitStatus().RequestsInLastMinute);
-        Assert.True(client.Health()["ok"]!.GetValue<bool>());
+        Assert.Equal(true, client.Health().Ok);
         Assert.Equal(new[] { 10_000 }, slept);
         Assert.Equal(2, client.RateLimitStatus().RequestsInLastMinute);
         Assert.Equal(1, client.RateLimitStatus().RequestsInLast10Seconds);
@@ -214,7 +214,7 @@ public class PaceTest
             RateLimit = RateLimit.Off(),
             Now = () => 0L,
         });
-        Assert.True(client.Health()["ok"]!.GetValue<bool>());
+        Assert.Equal(true, client.Health().Ok);
         Assert.Equal(new[] { TicketState.Waiting, TicketState.Waiting }, seen);
         var status = client.TicketStatus();
         Assert.Equal("ticket_1", status.Ticket);

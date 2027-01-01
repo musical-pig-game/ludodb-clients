@@ -284,7 +284,7 @@ public class ClientTest
         var failed = Assert.Throws<LudoDbException>(() => polling.Health());
         Assert.Equal("/api/v1/coalesce/ticket_1", failed.Path);
         Assert.Equal(new[] { 0 }, slept);
-        Assert.True(polling.Health()["ok"]!.GetValue<bool>());
+        Assert.Equal(true, polling.Health().Ok);
         Assert.DoesNotContain(urls, url => url.Contains("evil.example", StringComparison.Ordinal));
         Assert.Equal("custom", headersSeen[^1]["user-agent"]);
 
@@ -317,7 +317,7 @@ public class ClientTest
         Assert.Null(live.Studio("Other", Country.US).Total);
         Assert.Throws<LudoDbValidationException>(() => live.Studio("  ", null));
         Assert.Throws<LudoDbValidationException>(() => live.SceneHeatmap(null, null, -1L));
-        Assert.Equal(1, live.SceneHeatmap(null, null, null)[0]!["appid"]!.GetValue<int>());
+        Assert.Equal(1, live.SceneHeatmap(null, null, null).Raw[0]!["appid"]!.GetValue<int>());
 
         script.Add(Resp(202, "{\"ticket\":\"nap\"}"));
         script.Add(Resp(200, "{\"status\":\"pending\"}"));
@@ -338,9 +338,9 @@ public class ClientTest
             CoalesceIntervalMs = 0,
             CoalesceAttempts = 1,
         });
-        Assert.True(real.Health()["ok"]!.GetValue<bool>());
+        Assert.Equal(true, real.Health().Ok);
         var posted = real.VerifyIntegrity(new[] { PlayerSample.Fingerprint(new string('a', 64)) });
-        Assert.True(posted["ok"]!.GetValue<bool>());
+        Assert.True(posted.Field("ok")!.GetValue<bool>());
         server.Stop();
         Assert.Throws<LudoDbException>(() => new LudoDb(new LudoDb.Options { BaseUrl = "http://127.0.0.1:1", CoalesceIntervalMs = 0, CoalesceAttempts = 1 }).Health());
     }

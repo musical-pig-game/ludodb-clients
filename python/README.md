@@ -152,6 +152,13 @@ fp = "a" * 64
 | `fingerprints_csv` | `db.fingerprints_csv(730, from_=start, to=end)` |
 | `build_fingerprints_csv` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
 
-`days` is a `Lookback` (`Lookback.DAYS_90`). `horizon` is a `Horizon` (`Horizon.DAYS_7`). `studio` returns `{"apps", "total"}`. `apps_players` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the hash. `of` takes the stored fields and unix seconds, a `date` (midnight UTC), or a `datetime`. Do not pass a dict.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). `days` is a `Lookback` (`Lookback.DAYS_90`). `horizon` is a `Horizon` (`Horizon.DAYS_7`). `apps_players` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the hash. `of` takes the stored fields and unix seconds, a `date` (midnight UTC), or a `datetime`. Do not pass a dict.
+
+```python
+health = db.health()
+health.ok
+health.field("region")
+health.missed()
+```
 
 `player_fingerprint` and `build_fingerprint` recompute the SHA-256 values documented on the API page. Every public method has a docstring example.

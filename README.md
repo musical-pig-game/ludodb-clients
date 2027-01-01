@@ -162,7 +162,16 @@ With follow left off, catch `LudoDbBusyError`. `db.ticketStatus().state` is then
 
 ## TypeScript endpoints
 
+JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`).
+
 `from` and `to` are a pair, at most 7 days apart. A string is `YYYY-MM-DD` (the whole UTC day) or unix seconds. A number is unix seconds. A `Date` is sent as unix seconds. Pass both or neither.
+
+```ts
+const health = await db.health();
+health.ok;
+health.field("region");
+health.missed();
+```
 
 ```ts
 const start = new Date("2026-09-01T00:00:00Z");
@@ -233,7 +242,7 @@ export function Health() {
   const { data, error, loading } = useLudoQuery(load);
   if (loading) return null;
   if (error) return <p>{error.message}</p>;
-  return <p>{data?.catalog.titles}</p>;
+  return <p>{data?.catalog?.titles}</p>;
 }
 ```
 
@@ -282,7 +291,7 @@ With follow left off, catch `LudoDbBusyError`. `ticket_status()["state"]` is the
 
 ## Python endpoints
 
-`from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). `from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
 
 ```python
 from datetime import date, datetime, timezone
@@ -389,7 +398,14 @@ With follow left off, catch `LudoDbBusyException`. `ticket` and `poll` are on th
 
 ## Java endpoints
 
-Responses are Jackson `JsonNode` values, except the CSV methods, which return `String`. `studio` returns `StudioResult` (`apps`, `total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw()` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+
+```java
+Health health = db.health();
+Boolean up = health.ok();
+health.field("region");
+health.missed();
+```
 
 ```java
 LocalDate start = LocalDate.of(2026, 9, 1);
@@ -495,7 +511,14 @@ With follow left off, catch `LudoDbBusyException`. The ticket is on the exceptio
 
 ## C# endpoints
 
-JSON methods return `System.Text.Json.Nodes.JsonNode`. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank` (C# cannot name that member `Rank` on a type named `Rank`). The field is still `Rank`. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+
+```csharp
+var health = db.Health();
+bool? up = health.Ok;
+health.Field("region");
+health.Missed();
+```
 
 ```csharp
 var start = new DateOnly(2026, 9, 1);

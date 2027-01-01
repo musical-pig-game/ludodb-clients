@@ -113,7 +113,16 @@ if (status.ticketed) {
 
 ## Endpoints
 
+JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`).
+
 `from` and `to` are a pair, at most 7 days apart. A string is `YYYY-MM-DD` (the whole UTC day) or unix seconds. A number is unix seconds. A `Date` is sent as unix seconds. Pass both or neither. `days` is a `Lookback` (`Lookback.Days90`). `horizon` is a `Horizon` (`Horizon.Days7`).
+
+```ts
+const health = await db.health();
+health.ok;
+health.field("region");
+health.missed();
+```
 
 ```ts
 const start = new Date("2026-09-01T00:00:00Z");
@@ -168,7 +177,7 @@ const fp = "a".repeat(64);
 | `fingerprintsCsv`      | `await db.fingerprintsCsv(730, { from: start, to: end })`                                                  |
 | `buildFingerprintsCsv` | `await db.buildFingerprintsCsv(730, { from: start, to: end })`                                             |
 
-`studio` returns `{ apps, total }`. `total` is the `X-Studio-Total` header. `appsPlayers` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the 64-hex hash. `of` takes the stored fields and unix seconds or a `Date`. Do not pass a plain object.
+`studio` returns `StudioResult`. `apps` is a `DocList` of `AppCard`. `total` is the `X-Studio-Total` header. `appsPlayers` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the 64-hex hash. `of` takes the stored fields and unix seconds or a `Date`. Do not pass a plain object.
 
 `playerFingerprint(appid, players, epochSecond)` and `buildFingerprint(...)` recompute the SHA-256 values documented on the API page. Every public method has a JSDoc example.
 
@@ -188,6 +197,6 @@ export function Health() {
   const { data, error, loading } = useLudoQuery(load);
   if (loading) return null;
   if (error) return <p>{error.message}</p>;
-  return <p>{data?.catalog.titles}</p>;
+  return <p>{data?.catalog?.titles}</p>;
 }
 ```

@@ -33,11 +33,11 @@ public final class LudoDb {
    * Titles for one studio, plus the uncapped {@code X-Studio-Total} when the header is an integer.
    */
   public static final class StudioResult {
-    public final JsonNode apps;
+    public final DocList<AppCard> apps;
     public final Long total;
 
     /** Apps are the capped list. total is the header, or null when it is missing. */
-    public StudioResult(JsonNode apps, Long total) {
+    public StudioResult(DocList<AppCard> apps, Long total) {
       this.apps = apps;
       this.total = total;
     }
@@ -146,26 +146,28 @@ public final class LudoDb {
   }
 
   /** Service health. Example: {@code db.health()}. */
-  public JsonNode health() {
-    return json("health", null, null, null);
+  public Health health() {
+    return new Health(json("health", null, null, null));
   }
 
   /** Homepage rails. Each key is a list of app cards. Example: {@code db.pulse()}. */
-  public JsonNode pulse() {
-    return json("pulse", null, null, null);
+  public Pulse pulse() {
+    return new Pulse(json("pulse", null, null, null));
   }
 
   /**
    * Full sampled catalog. cc is a {@link Country}, such as {@link Country#US}. Example: {@code
    * db.catalog(Country.US)}.
    */
-  public JsonNode catalog(Country cc) {
-    return json("catalog", null, Map.of("cc", nullable(Checks.country(cc))), null);
+  public DocList<AppCard> catalog(Country cc) {
+    return DocList.of(
+        json("catalog", null, Map.of("cc", nullable(Checks.country(cc))), null), AppCard::new);
   }
 
   /** Slim catalog cards for list pages. Example: {@code db.catalogLite(Country.US)}. */
-  public JsonNode catalogLite(Country cc) {
-    return json("catalogLite", null, Map.of("cc", nullable(Checks.country(cc))), null);
+  public DocList<AppCard> catalogLite(Country cc) {
+    return DocList.of(
+        json("catalogLite", null, Map.of("cc", nullable(Checks.country(cc))), null), AppCard::new);
   }
 
   /**
@@ -173,8 +175,8 @@ public final class LudoDb {
    * Instant, or Date. Example: {@code db.catalogCcu(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9,
    * 7))}.
    */
-  public JsonNode catalogCcu(Object from, Object to) {
-    return json("catalogCcu", null, Checks.window(from, to), null);
+  public CatalogCcu catalogCcu(Object from, Object to) {
+    return new CatalogCcu(json("catalogCcu", null, Checks.window(from, to), null));
   }
 
   /**
@@ -185,220 +187,247 @@ public final class LudoDb {
     Wire.Response response =
         call("studio", null, map("name", Checks.name(name), "cc", Checks.country(cc)), null, false);
     JsonNode data = finishJson(response, "/api/v1/studio");
-    return new StudioResult(data, Checks.headerInt(response.headers(), "x-studio-total"));
+    return new StudioResult(
+        DocList.of(data, AppCard::new), Checks.headerInt(response.headers(), "x-studio-total"));
   }
 
   /** Most played (top 100). Example: {@code db.chartsPlayers()}. */
-  public JsonNode chartsPlayers() {
-    return json("chartsPlayers", null, null, null);
+  public DocList<AppCard> chartsPlayers() {
+    return DocList.of(json("chartsPlayers", null, null, null), AppCard::new);
   }
 
   /** Hidden gems filter. Example: {@code db.chartsGems()}. */
-  public JsonNode chartsGems() {
-    return json("chartsGems", null, null, null);
+  public DocList<AppCard> chartsGems() {
+    return DocList.of(json("chartsGems", null, null, null), AppCard::new);
   }
 
   /** Most opened titles. Query text and IPs are not stored. Example: {@code db.chartsLookups()}. */
-  public JsonNode chartsLookups() {
-    return json("chartsLookups", null, null, null);
+  public DocList<LookupRow> chartsLookups() {
+    return DocList.of(json("chartsLookups", null, null, null), LookupRow::new);
   }
 
   /**
    * Titles that appeared in search. The search string is not stored. Example: {@code
    * db.chartsSearches()}.
    */
-  public JsonNode chartsSearches() {
-    return json("chartsSearches", null, null, null);
+  public DocList<LookupRow> chartsSearches() {
+    return DocList.of(json("chartsSearches", null, null, null), LookupRow::new);
   }
 
   /**
    * Unusual in-game counts versus that title's typical hour of week. Example: {@code
    * db.chartsMovers()}.
    */
-  public JsonNode chartsMovers() {
-    return json("chartsMovers", null, null, null);
+  public DocList<MoverRow> chartsMovers() {
+    return DocList.of(json("chartsMovers", null, null, null), MoverRow::new);
   }
 
   /**
    * Released titles in a lookback. Pass a {@link Lookback} member, not a raw day count. Example:
    * {@code db.chartsNew(Lookback.DAYS_90)}.
    */
-  public JsonNode chartsNew(Lookback days) {
-    return json(
-        "chartsNew", null, Map.of("days", nullable(days == null ? null : days.wire())), null);
+  public DocList<NewReleaseRow> chartsNew(Lookback days) {
+    return DocList.of(
+        json("chartsNew", null, Map.of("days", nullable(days == null ? null : days.wire())), null),
+        NewReleaseRow::new);
   }
 
   /** Current chart discounts for a region. Example: {@code db.chartsDeals(Country.US)}. */
-  public JsonNode chartsDeals(Country cc) {
-    return json("chartsDeals", null, Map.of("cc", nullable(Checks.country(cc))), null);
+  public DocList<ChartDealRow> chartsDeals(Country cc) {
+    return DocList.of(
+        json("chartsDeals", null, Map.of("cc", nullable(Checks.country(cc))), null),
+        ChartDealRow::new);
   }
 
   /** Upcoming releases. Example: {@code db.chartsUpcoming()}. */
-  public JsonNode chartsUpcoming() {
-    return json("chartsUpcoming", null, null, null);
+  public DocList<UpcomingRow> chartsUpcoming() {
+    return DocList.of(json("chartsUpcoming", null, null, null), UpcomingRow::new);
   }
 
   /** Player-poll bands and the tracked in-game ladder. Example: {@code db.chartsTracked()}. */
-  public JsonNode chartsTracked() {
-    return json("chartsTracked", null, null, null);
+  public TrackedChart chartsTracked() {
+    return new TrackedChart(json("chartsTracked", null, null, null));
   }
 
   /**
    * Tag breakdown. {@link TagScope#CATALOG} is the full catalog. {@link TagKind#USER} is user tags.
    * Null keeps that filter off. Example: {@code db.chartsTags(TagScope.CATALOG, TagKind.USER)}.
    */
-  public JsonNode chartsTags(TagScope scope, TagKind type) {
-    return json(
-        "chartsTags",
-        null,
-        map("scope", scope == null ? null : scope.wire, "type", type == null ? null : type.wire),
-        null);
+  public TagChart chartsTags(TagScope scope, TagKind type) {
+    return new TagChart(
+        json(
+            "chartsTags",
+            null,
+            map(
+                "scope",
+                scope == null ? null : scope.wire,
+                "type",
+                type == null ? null : type.wire),
+            null));
   }
 
   /**
    * Daily mean concurrent players, last 12 months. When more than one filter is set, appid wins.
    * Example: {@code db.sceneHeatmap(null, Studios.VALVE, null)}.
    */
-  public JsonNode sceneHeatmap(String tag, String studio, Long appid) {
-    return json(
-        "sceneHeatmap",
-        null,
-        map(
-            "tag",
-            Checks.token(tag),
-            "studio",
-            Checks.token(studio),
-            "appid",
-            appid == null ? null : Checks.appId(appid, "appid")),
-        null);
+  public Heatmap sceneHeatmap(String tag, String studio, Long appid) {
+    return new Heatmap(
+        json(
+            "sceneHeatmap",
+            null,
+            map(
+                "tag",
+                Checks.token(tag),
+                "studio",
+                Checks.token(studio),
+                "appid",
+                appid == null ? null : Checks.appId(appid, "appid")),
+            null));
   }
 
   /** Sale calendar. Example: {@code db.sales()}. */
-  public JsonNode sales() {
-    return json("sales", null, null, null);
+  public DocList<SaleEvent> sales() {
+    return DocList.of(json("sales", null, null, null), SaleEvent::new);
   }
 
   /** Current discounts for a region. Example: {@code db.deals(Country.US)}. */
-  public JsonNode deals(Country cc) {
-    return json("deals", null, Map.of("cc", nullable(Checks.country(cc))), null);
+  public DocList<Deal> deals(Country cc) {
+    return DocList.of(
+        json("deals", null, Map.of("cc", nullable(Checks.country(cc))), null), Deal::new);
   }
 
   /** Recent depot build IDs. Example: {@code db.updates()}. */
-  public JsonNode updates() {
-    return json("updates", null, null, null);
+  public DocList<UpdateRow> updates() {
+    return DocList.of(json("updates", null, null, null), UpdateRow::new);
   }
 
   /** No-edit statement. Example: {@code db.policy()}. */
-  public JsonNode policy() {
-    return json("policy", null, null, null);
+  public Policy policy() {
+    return new Policy(json("policy", null, null, null));
   }
 
   /**
    * Title search. q is at most 80 characters. local skips the store fallback. Example: {@code
    * db.searchApps("counter", true)}.
    */
-  public JsonNode searchApps(String q, Boolean local) {
-    return json(
-        "searchApps", null, map("q", Checks.optionalQuery(q), "local", Checks.flag(local)), null);
+  public DocList<AppCard> searchApps(String q, Boolean local) {
+    return DocList.of(
+        json(
+            "searchApps",
+            null,
+            map("q", Checks.optionalQuery(q), "local", Checks.flag(local)),
+            null),
+        AppCard::new);
   }
 
   /**
    * App card. cc adds regional price fields. Pass {@link Country#US}, not a raw code. Example:
    * {@code db.app(730L, Country.US)}.
    */
-  public JsonNode app(long id, Country cc) {
-    return json(
-        "app",
-        Map.of("id", Checks.appId(id, "id")),
-        Map.of("cc", nullable(Checks.country(cc))),
-        null);
+  public AppCard app(long id, Country cc) {
+    return new AppCard(
+        json(
+            "app",
+            Map.of("id", Checks.appId(id, "id")),
+            Map.of("cc", nullable(Checks.country(cc))),
+            null));
   }
 
   /**
    * Current players for 1 to 20 titles. Unknown ids are omitted by the server. Example: {@code
    * db.appsPlayers(List.of(730L, 570L))}.
    */
-  public JsonNode appsPlayers(List<?> ids) {
-    return json("appsPlayers", null, Map.of("ids", Checks.ids(ids)), null);
+  public DocList<PlayerSnapshot> appsPlayers(List<?> ids) {
+    return DocList.of(
+        json("appsPlayers", null, Map.of("ids", Checks.ids(ids)), null), PlayerSnapshot::new);
   }
 
   /** Same tags, similar review volume. Example: {@code db.similarApps(730L)}. */
-  public JsonNode similarApps(long id) {
-    return json("similarApps", Map.of("id", Checks.appId(id, "id")), null, null);
+  public DocList<AppCard> similarApps(long id) {
+    return DocList.of(
+        json("similarApps", Map.of("id", Checks.appId(id, "id")), null, null), AppCard::new);
   }
 
   /**
    * Player series. lite asks for the short shape. from and to are a pair, at most 7 days. Example:
    * {@code db.players(730L, true, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
-  public JsonNode players(long id, Boolean lite, Object from, Object to) {
+  public PlayerSeries players(long id, Boolean lite, Object from, Object to) {
     Map<String, Object> query = new LinkedHashMap<>();
     query.put("lite", Checks.flag(lite));
     query.putAll(Checks.window(from, to));
-    return json("players", Map.of("id", Checks.appId(id, "id")), query, null);
+    return new PlayerSeries(json("players", Map.of("id", Checks.appId(id, "id")), query, null));
   }
 
   /** CCU rank and the chart update timer (5m, 15m, 1h, 4h). Example: {@code db.rank(730L)}. */
-  public JsonNode rank(long id) {
-    return json("rank", Map.of("id", Checks.appId(id, "id")), null, null);
+  public Rank rank(long id) {
+    return new Rank(json("rank", Map.of("id", Checks.appId(id, "id")), null, null));
   }
 
   /**
    * Player estimates. Pass a {@link Horizon} member, not a raw token. Example: {@code
    * db.forecast(730L, Horizon.DAYS_7)}.
    */
-  public JsonNode forecast(long id, Horizon horizon) {
-    return json(
-        "forecast",
-        Map.of("id", Checks.appId(id, "id")),
-        Map.of("horizon", nullable(horizon == null ? null : horizon.wire)),
-        null);
+  public Forecast forecast(long id, Horizon horizon) {
+    return new Forecast(
+        json(
+            "forecast",
+            Map.of("id", Checks.appId(id, "id")),
+            Map.of("horizon", nullable(horizon == null ? null : horizon.wire)),
+            null));
   }
 
   /** Regional prices. Example: {@code db.prices(730L)}. */
-  public JsonNode prices(long id) {
-    return json("prices", Map.of("id", Checks.appId(id, "id")), null, null);
+  public DocList<RegionalPrice> prices(long id) {
+    return DocList.of(
+        json("prices", Map.of("id", Checks.appId(id, "id")), null, null), RegionalPrice::new);
   }
 
   /**
    * Price history and historical low. cc is a {@link Country}. Example: {@code
    * db.priceHistory(730L, Country.US, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
-  public JsonNode priceHistory(long id, Country cc, Object from, Object to) {
+  public PriceHistory priceHistory(long id, Country cc, Object from, Object to) {
     Map<String, Object> query = new LinkedHashMap<>();
     query.put("cc", Checks.country(cc));
     query.putAll(Checks.window(from, to));
-    return json("priceHistory", Map.of("id", Checks.appId(id, "id")), query, null);
+    return new PriceHistory(
+        json("priceHistory", Map.of("id", Checks.appId(id, "id")), query, null));
   }
 
   /**
    * Depot build history. from and to are optional and inclusive. Example: {@code db.builds(730L,
    * LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
-  public JsonNode builds(long id, Object from, Object to) {
-    return json("builds", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null);
+  public DocList<BuildRow> builds(long id, Object from, Object to) {
+    return DocList.of(
+        json("builds", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
+        BuildRow::new);
   }
 
   /** Public Steam news. Example: {@code db.news(730L)}. */
-  public JsonNode news(long id) {
-    return json("news", Map.of("id", Checks.appId(id, "id")), null, null);
+  public DocList<NewsItem> news(long id) {
+    return DocList.of(
+        json("news", Map.of("id", Checks.appId(id, "id")), null, null), NewsItem::new);
   }
 
   /**
    * Review summary. lang is a {@link Language}. {@link Language#EN} is English and is sent as
    * {@code english}. Example: {@code db.reviews(730L, Language.EN)}.
    */
-  public JsonNode reviews(long id, Language lang) {
-    return json(
-        "reviews",
-        Map.of("id", Checks.appId(id, "id")),
-        Map.of("lang", nullable(Checks.language(lang))),
-        null);
+  public Reviews reviews(long id, Language lang) {
+    return new Reviews(
+        json(
+            "reviews",
+            Map.of("id", Checks.appId(id, "id")),
+            Map.of("lang", nullable(Checks.language(lang))),
+            null));
   }
 
   /** Region-locked SKUs. Example: {@code db.regions(730L)}. */
-  public JsonNode regions(long id) {
-    return json("regions", Map.of("id", Checks.appId(id, "id")), null, null);
+  public DocList<RegionSku> regions(long id) {
+    return DocList.of(
+        json("regions", Map.of("id", Checks.appId(id, "id")), null, null), RegionSku::new);
   }
 
   /** CSV dump. A 5-minute snapshot, not JSON. Example: {@code db.exportAppsCsv()}. */
@@ -418,28 +447,33 @@ public final class LudoDb {
    * Poll a busy-request ticket once. This does not loop. Prefer follow so ticketStatus can report
    * the wait. Example: {@code db.coalesce(status.ticket)}.
    */
-  public JsonNode coalesce(String ticket) {
-    return json("coalesce", Map.of("ticket", Checks.ticket(ticket)), null, null);
+  public CoalescePending coalesce(String ticket) {
+    return new CoalescePending(
+        json("coalesce", Map.of("ticket", Checks.ticket(ticket)), null, null));
   }
 
   /**
    * Fingerprints for one title. Omit both ends for the last 7 days. Example: {@code
    * db.integrity(730L, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 7))}.
    */
-  public JsonNode integrity(long id, Object from, Object to) {
-    return json("integrity", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null);
+  public DocList<FingerprintRow> integrity(long id, Object from, Object to) {
+    return DocList.of(
+        json("integrity", Map.of("id", Checks.appId(id, "id")), Checks.window(from, to), null),
+        FingerprintRow::new);
   }
 
   /**
    * Fingerprints for one player count. Newest first, at most 100. Example: {@code
    * db.integrityForPlayers(730L, 1000L)}.
    */
-  public JsonNode integrityForPlayers(long id, long players) {
-    return json(
-        "integrityForPlayers",
-        Map.of("id", Checks.appId(id, "id"), "players", Checks.appId(players, "players")),
-        null,
-        null);
+  public DocList<FingerprintRow> integrityForPlayers(long id, long players) {
+    return DocList.of(
+        json(
+            "integrityForPlayers",
+            Map.of("id", Checks.appId(id, "id"), "players", Checks.appId(players, "players")),
+            null,
+            null),
+        FingerprintRow::new);
   }
 
   /**
@@ -447,8 +481,9 @@ public final class LudoDb {
    * {@code db.verifyIntegrity(List.of(PlayerSample.fingerprint(fp), PlayerSample.of(730L, 1000L,
    * Instant.parse("2023-11-14T22:13:20Z"))))}.
    */
-  public JsonNode verifyIntegrity(List<PlayerSample> items) {
-    return json("verifyIntegrity", null, null, Map.of("items", Checks.playerItems(items)));
+  public PlayerVerifyResponse verifyIntegrity(List<PlayerSample> items) {
+    return new PlayerVerifyResponse(
+        json("verifyIntegrity", null, null, Map.of("items", Checks.playerItems(items))));
   }
 
   /**
@@ -456,8 +491,9 @@ public final class LudoDb {
    * db.verifyBuilds(List.of(BuildSample.fingerprint(fp), BuildSample.of(730L, 731L, "public", 1L,
    * fp, Instant.parse("2023-11-14T22:13:20Z"))))}.
    */
-  public JsonNode verifyBuilds(List<BuildSample> items) {
-    return json("verifyBuilds", null, null, Map.of("items", Checks.buildItems(items)));
+  public BuildVerifyResponse verifyBuilds(List<BuildSample> items) {
+    return new BuildVerifyResponse(
+        json("verifyBuilds", null, null, Map.of("items", Checks.buildItems(items))));
   }
 
   /**

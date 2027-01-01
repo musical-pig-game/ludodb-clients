@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -315,7 +314,7 @@ class ClientTest {
     LudoDbException failed = assertThrows(LudoDbException.class, polling::health);
     assertEquals("/api/v1/coalesce/ticket_1", failed.path);
     assertEquals(List.of(0L), slept);
-    assertEquals(true, polling.health().get("ok").asBoolean());
+    assertEquals(true, polling.health().ok());
     assertTrue(urls.stream().noneMatch(url -> url.contains("evil.example")));
 
     Wire.Transport ok = (method, url, headers, body) -> resp(200, "{\"ok\":true}");
@@ -333,8 +332,7 @@ class ClientTest {
                   throw new InterruptedException("nope");
                 })
             .health()
-            .get("ok")
-            .asBoolean());
+            .ok());
 
     script.add(resp(202, "{\"ticket\":\"only\"}"));
     script.add(resp(200, "{\"status\":\"pending\"}"));
@@ -369,7 +367,7 @@ class ClientTest {
     assertNull(live.studio("Other", Country.US).total);
     assertThrows(LudoDbValidationException.class, () -> live.studio("  ", null));
     assertThrows(LudoDbValidationException.class, () -> live.sceneHeatmap(null, null, -1L));
-    assertEquals(1, live.sceneHeatmap(null, null, null).get(0).get("appid").asInt());
+    assertEquals(1, live.sceneHeatmap(null, null, null).raw().get(0).get("appid").asInt());
 
     script.add(resp(202, "{\"ticket\":\"nap\"}"));
     script.add(resp(200, "{\"status\":\"pending\"}"));
@@ -448,9 +446,10 @@ class ClientTest {
     try {
       String base = "http://127.0.0.1:" + server.getAddress().getPort();
       LudoDb real = new LudoDb(base, null, false, null, false, 0, 1, null);
-      assertEquals(true, real.health().get("ok").asBoolean());
-      JsonNode posted = real.verifyIntegrity(List.of(PlayerSample.fingerprint("a".repeat(64))));
-      assertEquals(true, posted.get("ok").asBoolean());
+      assertEquals(true, real.health().ok());
+      PlayerVerifyResponse posted =
+          real.verifyIntegrity(List.of(PlayerSample.fingerprint("a".repeat(64))));
+      assertEquals(true, posted.field("ok").asBoolean());
     } finally {
       server.stop(0);
     }

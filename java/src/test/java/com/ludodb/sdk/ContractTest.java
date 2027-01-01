@@ -119,10 +119,14 @@ class ContractTest {
         if (item.name().equals("appsPlayers")) assertTrue(sent.contains("ids=730"));
         if (item.name().equals("studio")) {
           LudoDb.StudioResult studio = (LudoDb.StudioResult) result;
-          assertEquals(example[0], studio.apps);
+          assertEquals(example[0], studio.apps.raw());
           assertEquals(42L, studio.total);
         } else if (item.csv()) {
           assertEquals(example[0].asText(), result);
+        } else if (result instanceof DocList<?> list) {
+          assertEquals(example[0], list.raw());
+        } else if (result instanceof JsonDoc doc) {
+          assertEquals(example[0], doc.raw());
         } else {
           assertEquals(example[0], result);
         }

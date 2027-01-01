@@ -33,8 +33,7 @@ export type {
   RateLimitStatus,
   TicketStatus,
 } from "./pace.js";
-export type * from "./types.js";
-export { TYPE_SOURCE } from "./types.js";
+export * from "./types.js";
 export { BuildSample, PlayerSample } from "./samples.js";
 export { Studios, type StudioName } from "./studios.js";
 export type { TimePoint } from "./validate.js";

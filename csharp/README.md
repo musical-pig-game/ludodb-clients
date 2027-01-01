@@ -100,7 +100,15 @@ if (status.Ticketed)
 
 ## Endpoints
 
-JSON methods return `System.Text.Json.Nodes.JsonNode`. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank`, because C# will not put a member named `Rank` on a type named `Rank`. The field is still `Rank`. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+
+```csharp
+Health health = db.Health();
+bool? up = health.Ok;
+health.Field("region");
+health.Missed();
+string? name = db.Pulse().MostPlayed[0].Name;
+```
 
 ```csharp
 var start = new DateOnly(2026, 9, 1);

@@ -86,7 +86,7 @@ describe("version and limits", () => {
   it("publishes the disclaimer and the documented caps", () => {
     expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     expect(VERSION).toBe(SOURCE_VERSION);
-    expect(TYPE_SOURCE).toBe("openapi-examples");
+    expect(TYPE_SOURCE).toBe("api-docs");
     expect(
       new PublicClient({
         transport: async () => ({ status: 204, headers: {}, text: "" }),
@@ -656,7 +656,11 @@ describe("LudoDb HTTP", () => {
     expect(urls[3]).toBe("https://api.ludodb.com/api/v1/coalesce/ticket_1");
     expect(slept).toEqual([0]);
 
-    await expect(client.health()).resolves.toEqual({ ok: true });
+    await expect(client.health().then((health) => health.raw)).resolves.toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(urls.some((url) => url.includes("evil.example"))).toBe(false);
 
     const quiet = new LudoDb({
@@ -668,7 +672,9 @@ describe("LudoDb HTTP", () => {
         throw new Error("should not sleep");
       },
     });
-    await expect(quiet.health()).resolves.toEqual({ ok: true });
+    await expect(quiet.health().then((health) => health.raw)).resolves.toEqual({
+      ok: true,
+    });
 
     const once = scripted([
       wire(202, JSON.stringify({ ticket: "only" })),
@@ -704,25 +710,20 @@ describe("LudoDb HTTP", () => {
       coalesceIntervalMs: 0,
     });
     const signal = new AbortController().signal;
-    await expect(
-      client.studio({ name: Studios.Valve }, { signal }),
-    ).resolves.toEqual({
-      apps: [{ appid: 730 }],
-      total: 7,
-    });
-    await expect(
-      client.studio({ name: "Other", cc: Country.US }),
-    ).resolves.toEqual({
-      apps: [{ appid: 570 }],
-      total: null,
-    });
-    await expect(client.studio({ name: "Other" })).resolves.toEqual({
-      apps: [{ appid: 570 }],
-      total: null,
-    });
+    const valve = await client.studio({ name: Studios.Valve }, { signal });
+    expect(valve.apps.raw).toEqual([{ appid: 730 }]);
+    expect(valve.total).toBe(7);
+    const other = await client.studio({ name: "Other", cc: Country.US });
+    expect(other.apps.raw).toEqual([{ appid: 570 }]);
+    expect(other.total).toBeNull();
+    const plain = await client.studio({ name: "Other" });
+    expect(plain.apps.raw).toEqual([{ appid: 570 }]);
+    expect(plain.total).toBeNull();
     await expect(client.studio({ name: "  " })).rejects.toThrow(/name/);
     expect(() => client.sceneHeatmap({ appid: -1 })).toThrow(/appid/);
-    await expect(client.sceneHeatmap({})).resolves.toEqual([{ appid: 1 }]);
+    await expect(
+      client.sceneHeatmap({}).then((row) => row.raw),
+    ).resolves.toEqual([{ appid: 1 }]);
   });
 
   it("rejects an unknown operation name", () => {

@@ -94,7 +94,11 @@ describe("rate limit gate", () => {
     await expect(client.health()).rejects.toBeInstanceOf(LudoDbRateLimitError);
     expect(client.rateLimitStatus().cooldownRemainingMs).toBe(10_000);
     expect(client.rateLimitStatus().requestsInLastMinute).toBe(1);
-    await expect(client.health()).resolves.toEqual({ ok: true });
+    await expect(client.health().then((health) => health.raw)).resolves.toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(gate.slept[0]).toBe(10_000);
     expect(client.rateLimitStatus().requestsInLastMinute).toBe(2);
     expect(client.rateLimitStatus().requestsInLast10Seconds).toBe(1);
@@ -285,7 +289,11 @@ describe("ticket status", () => {
       sleep: gate.sleep,
       now: gate.now,
     });
-    await expect(client.health()).resolves.toEqual({ ok: true });
+    await expect(client.health().then((health) => health.raw)).resolves.toEqual(
+      {
+        ok: true,
+      },
+    );
     expect(seen).toBe(TicketState.Waiting);
     expect(gate.slept).toEqual([40]);
     expect(client.ticketStatus()).toMatchObject({

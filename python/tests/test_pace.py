@@ -77,7 +77,7 @@ def test_waits_for_burst_and_cooldown():
         client.health()
     assert client.rate_limit_status()["cooldown_remaining_ms"] == 10_000
     assert client.rate_limit_status()["requests_in_last_minute"] == 1
-    assert client.health() == {"ok": True}
+    assert client.health().raw == {"ok": True}
     assert state["slept"] == [10]
     snap = client.rate_limit_status()
     assert snap["requests_in_last_minute"] == 2
@@ -238,7 +238,7 @@ def test_follow_reports_wait():
         sleep=sleep,
         now=now,
     )
-    assert client.health() == {"ok": True}
+    assert client.health().raw == {"ok": True}
     assert seen["state"] is TicketState.WAITING
     assert state["slept"] == [0.04]
     assert client.ticket_status() == {

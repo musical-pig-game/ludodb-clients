@@ -104,7 +104,7 @@ public class ContractTest
                 if (item.Name == "Studio")
                 {
                     var studio = (LudoDb.StudioResult)result;
-                    Assert.True(JsonNode.DeepEquals(example, studio.Apps));
+                    Assert.True(JsonNode.DeepEquals(example, studio.Apps.Raw));
                     Assert.Equal(42L, studio.Total);
                 }
                 else if (item.Csv)
@@ -113,7 +113,10 @@ public class ContractTest
                 }
                 else
                 {
-                    Assert.True(JsonNode.DeepEquals(example, (JsonNode)result));
+                    var raw = result is JsonDoc doc
+                        ? doc.Raw
+                        : (JsonNode)result.GetType().GetProperty("Raw")!.GetValue(result)!;
+                    Assert.True(JsonNode.DeepEquals(example, raw));
                 }
             }
         }

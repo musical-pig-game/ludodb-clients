@@ -101,7 +101,15 @@ if (status.ticketed) {
 
 ## Endpoints
 
-JSON methods return Jackson `JsonNode`. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw()` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+
+```java
+Health health = db.health();
+Boolean up = health.ok();
+health.field("region");
+health.missed();
+String name = db.pulse().mostPlayed().get(0).name();
+```
 
 ```java
 LocalDate start = LocalDate.of(2026, 9, 1);

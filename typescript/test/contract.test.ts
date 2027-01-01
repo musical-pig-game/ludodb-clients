@@ -304,9 +304,16 @@ describe("openapi contract", () => {
         }
         const exampleBody = exampleOf(specOp!.op);
         if (item.name === "studio") {
-          expect(result).toEqual({ apps: exampleBody, total: 42 });
-        } else {
+          const studio = result as {
+            apps: { raw: unknown };
+            total: number | null;
+          };
+          expect(studio.apps.raw).toEqual(exampleBody);
+          expect(studio.total).toBe(42);
+        } else if (item.csv) {
           expect(result).toEqual(exampleBody);
+        } else {
+          expect((result as { raw: unknown }).raw).toEqual(exampleBody);
         }
       }
     }

@@ -190,6 +190,9 @@ def test_every_method_parses_the_published_example():
                 assert body is None
             example = holder["example"]
             if item["name"] == "studio":
-                assert result == {"apps": example, "total": 42}
-            else:
+                assert result.apps.raw == example
+                assert result.total == 42
+            elif item.get("csv"):
                 assert result == example
+            else:
+                assert result.raw == example

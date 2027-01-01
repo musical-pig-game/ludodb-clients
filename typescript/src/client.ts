@@ -23,7 +23,7 @@ import {
   type RateLimitStatus,
   type TicketStatus,
 } from "./pace.js";
-import type {
+import {
   AppCard,
   BuildRow,
   BuildVerifyResponse,
@@ -31,6 +31,7 @@ import type {
   ChartDealRow,
   CoalescePending,
   Deal,
+  DocList,
   FingerprintRow,
   Forecast,
   Health,
@@ -55,7 +56,7 @@ import type {
   TrackedChart,
   UpcomingRow,
   UpdateRow,
-} from "./types.js";
+} from "./models.js";
 import {
   type BuildSample,
   type PlayerSample,
@@ -222,23 +223,27 @@ export class LudoDb {
    * @example await db.health()
    */
   health(options?: CallOptions): Promise<Health> {
-    return this.json("health", undefined, options);
+    return this.doc(Health, "health", undefined, options);
   }
 
   /**
-   * Homepage rails. Each key is an AppCard[].
+   * Homepage rails. Each key is a list of pulse cards.
    * @example await db.pulse()
    */
   pulse(options?: CallOptions): Promise<Pulse> {
-    return this.json("pulse", undefined, options);
+    return this.doc(Pulse, "pulse", undefined, options);
   }
 
   /**
    * Full sampled catalog. `cc` is a {@link Country}, such as `Country.US`.
    * @example await db.catalog({ cc: Country.US })
    */
-  catalog(query?: { cc?: Country }, options?: CallOptions): Promise<AppCard[]> {
-    return this.json(
+  catalog(
+    query?: { cc?: Country },
+    options?: CallOptions,
+  ): Promise<DocList<AppCard>> {
+    return this.docs(
+      AppCard,
       "catalog",
       { query: { cc: optionalCountry(query?.cc) } },
       options,
@@ -252,8 +257,9 @@ export class LudoDb {
   catalogLite(
     query?: { cc?: Country },
     options?: CallOptions,
-  ): Promise<AppCard[]> {
-    return this.json(
+  ): Promise<DocList<AppCard>> {
+    return this.docs(
+      AppCard,
       "catalogLite",
       { query: { cc: optionalCountry(query?.cc) } },
       options,
@@ -270,7 +276,8 @@ export class LudoDb {
     query?: { from?: TimePoint; to?: TimePoint },
     options?: CallOptions,
   ): Promise<CatalogCcu> {
-    return this.json(
+    return this.doc(
+      CatalogCcu,
       "catalogCcu",
       { query: optionalWindow(query?.from, query?.to) },
       options,
@@ -286,57 +293,57 @@ export class LudoDb {
     query: { name: string; cc?: Country },
     options?: CallOptions,
   ): Promise<StudioResult> {
-    const result = await this.callJson<AppCard[]>(
+    const result = await this.callJson(
       "studio",
       {
         query: { name: requireName(query.name), cc: optionalCountry(query.cc) },
       },
       options,
     );
-    return {
-      apps: result.data,
-      total: headerInt(result.headers, "x-studio-total"),
-    };
+    return new StudioResult(
+      new DocList(result.data, AppCard),
+      headerInt(result.headers, "x-studio-total"),
+    );
   }
 
   /**
    * Most played (top 100).
    * @example await db.chartsPlayers()
    */
-  chartsPlayers(options?: CallOptions): Promise<AppCard[]> {
-    return this.json("chartsPlayers", undefined, options);
+  chartsPlayers(options?: CallOptions): Promise<DocList<AppCard>> {
+    return this.docs(AppCard, "chartsPlayers", undefined, options);
   }
 
   /**
    * Hidden gems filter.
    * @example await db.chartsGems()
    */
-  chartsGems(options?: CallOptions): Promise<AppCard[]> {
-    return this.json("chartsGems", undefined, options);
+  chartsGems(options?: CallOptions): Promise<DocList<AppCard>> {
+    return this.docs(AppCard, "chartsGems", undefined, options);
   }
 
   /**
    * Most opened titles. Query text and IPs are not stored.
    * @example await db.chartsLookups()
    */
-  chartsLookups(options?: CallOptions): Promise<LookupRow[]> {
-    return this.json("chartsLookups", undefined, options);
+  chartsLookups(options?: CallOptions): Promise<DocList<LookupRow>> {
+    return this.docs(LookupRow, "chartsLookups", undefined, options);
   }
 
   /**
    * Titles that appeared in search. The search string is not stored.
    * @example await db.chartsSearches()
    */
-  chartsSearches(options?: CallOptions): Promise<LookupRow[]> {
-    return this.json("chartsSearches", undefined, options);
+  chartsSearches(options?: CallOptions): Promise<DocList<LookupRow>> {
+    return this.docs(LookupRow, "chartsSearches", undefined, options);
   }
 
   /**
    * Unusual in-game counts versus that title's typical hour of week.
    * @example await db.chartsMovers()
    */
-  chartsMovers(options?: CallOptions): Promise<MoverRow[]> {
-    return this.json("chartsMovers", undefined, options);
+  chartsMovers(options?: CallOptions): Promise<DocList<MoverRow>> {
+    return this.docs(MoverRow, "chartsMovers", undefined, options);
   }
 
   /**
@@ -346,8 +353,9 @@ export class LudoDb {
   chartsNew(
     query?: { days?: Lookback },
     options?: CallOptions,
-  ): Promise<NewReleaseRow[]> {
-    return this.json(
+  ): Promise<DocList<NewReleaseRow>> {
+    return this.docs(
+      NewReleaseRow,
       "chartsNew",
       { query: { days: optionalDays(query?.days) } },
       options,
@@ -361,8 +369,9 @@ export class LudoDb {
   chartsDeals(
     query?: { cc?: Country },
     options?: CallOptions,
-  ): Promise<ChartDealRow[]> {
-    return this.json(
+  ): Promise<DocList<ChartDealRow>> {
+    return this.docs(
+      ChartDealRow,
       "chartsDeals",
       { query: { cc: optionalCountry(query?.cc) } },
       options,
@@ -373,8 +382,8 @@ export class LudoDb {
    * Upcoming releases.
    * @example await db.chartsUpcoming()
    */
-  chartsUpcoming(options?: CallOptions): Promise<UpcomingRow[]> {
-    return this.json("chartsUpcoming", undefined, options);
+  chartsUpcoming(options?: CallOptions): Promise<DocList<UpcomingRow>> {
+    return this.docs(UpcomingRow, "chartsUpcoming", undefined, options);
   }
 
   /**
@@ -382,7 +391,7 @@ export class LudoDb {
    * @example await db.chartsTracked()
    */
   chartsTracked(options?: CallOptions): Promise<TrackedChart> {
-    return this.json("chartsTracked", undefined, options);
+    return this.doc(TrackedChart, "chartsTracked", undefined, options);
   }
 
   /**
@@ -393,7 +402,8 @@ export class LudoDb {
     query?: { scope?: TagScope; type?: TagKind },
     options?: CallOptions,
   ): Promise<TagChart> {
-    return this.json(
+    return this.doc(
+      TagChart,
       "chartsTags",
       {
         query: {
@@ -414,7 +424,8 @@ export class LudoDb {
     query?: { tag?: string; studio?: string; appid?: number },
     options?: CallOptions,
   ): Promise<Heatmap> {
-    return this.json(
+    return this.doc(
+      Heatmap,
       "sceneHeatmap",
       {
         query: {
@@ -434,16 +445,20 @@ export class LudoDb {
    * Sale calendar.
    * @example await db.sales()
    */
-  sales(options?: CallOptions): Promise<SaleEvent[]> {
-    return this.json("sales", undefined, options);
+  sales(options?: CallOptions): Promise<DocList<SaleEvent>> {
+    return this.docs(SaleEvent, "sales", undefined, options);
   }
 
   /**
    * Current discounts for a region. `cc` is a {@link Country}.
    * @example await db.deals({ cc: Country.US })
    */
-  deals(query?: { cc?: Country }, options?: CallOptions): Promise<Deal[]> {
-    return this.json(
+  deals(
+    query?: { cc?: Country },
+    options?: CallOptions,
+  ): Promise<DocList<Deal>> {
+    return this.docs(
+      Deal,
       "deals",
       { query: { cc: optionalCountry(query?.cc) } },
       options,
@@ -454,8 +469,8 @@ export class LudoDb {
    * Recent depot build IDs.
    * @example await db.updates()
    */
-  updates(options?: CallOptions): Promise<UpdateRow[]> {
-    return this.json("updates", undefined, options);
+  updates(options?: CallOptions): Promise<DocList<UpdateRow>> {
+    return this.docs(UpdateRow, "updates", undefined, options);
   }
 
   /**
@@ -463,7 +478,7 @@ export class LudoDb {
    * @example await db.policy()
    */
   policy(options?: CallOptions): Promise<Policy> {
-    return this.json("policy", undefined, options);
+    return this.doc(Policy, "policy", undefined, options);
   }
 
   /**
@@ -473,8 +488,9 @@ export class LudoDb {
   searchApps(
     query?: { q?: string; local?: boolean },
     options?: CallOptions,
-  ): Promise<AppCard[]> {
-    return this.json(
+  ): Promise<DocList<AppCard>> {
+    return this.docs(
+      AppCard,
       "searchApps",
       { query: { q: optionalQuery(query?.q), local: flag(query?.local) } },
       options,
@@ -490,7 +506,8 @@ export class LudoDb {
     query?: { cc?: Country },
     options?: CallOptions,
   ): Promise<AppCard> {
-    return this.json(
+    return this.doc(
+      AppCard,
       "app",
       {
         pathParams: { id: requireAppId(id) },
@@ -507,8 +524,9 @@ export class LudoDb {
   appsPlayers(
     ids: readonly number[],
     options?: CallOptions,
-  ): Promise<PlayerSnapshot[]> {
-    return this.json(
+  ): Promise<DocList<PlayerSnapshot>> {
+    return this.docs(
+      PlayerSnapshot,
       "appsPlayers",
       { query: { ids: normalizeIds(ids) } },
       options,
@@ -519,8 +537,9 @@ export class LudoDb {
    * Same tags, similar review volume.
    * @example await db.similarApps(730)
    */
-  similarApps(id: number, options?: CallOptions): Promise<AppCard[]> {
-    return this.json(
+  similarApps(id: number, options?: CallOptions): Promise<DocList<AppCard>> {
+    return this.docs(
+      AppCard,
       "similarApps",
       { pathParams: { id: requireAppId(id) } },
       options,
@@ -536,7 +555,8 @@ export class LudoDb {
     query?: { lite?: boolean; from?: TimePoint; to?: TimePoint },
     options?: CallOptions,
   ): Promise<PlayerSeries> {
-    return this.json(
+    return this.doc(
+      PlayerSeries,
       "players",
       {
         pathParams: { id: requireAppId(id) },
@@ -554,7 +574,12 @@ export class LudoDb {
    * @example await db.rank(730)
    */
   rank(id: number, options?: CallOptions): Promise<Rank> {
-    return this.json("rank", { pathParams: { id: requireAppId(id) } }, options);
+    return this.doc(
+      Rank,
+      "rank",
+      { pathParams: { id: requireAppId(id) } },
+      options,
+    );
   }
 
   /**
@@ -566,7 +591,8 @@ export class LudoDb {
     query?: { horizon?: Horizon },
     options?: CallOptions,
   ): Promise<Forecast> {
-    return this.json(
+    return this.doc(
+      Forecast,
       "forecast",
       {
         pathParams: { id: requireAppId(id) },
@@ -580,8 +606,9 @@ export class LudoDb {
    * Regional prices.
    * @example await db.prices(730)
    */
-  prices(id: number, options?: CallOptions): Promise<RegionalPrice[]> {
-    return this.json(
+  prices(id: number, options?: CallOptions): Promise<DocList<RegionalPrice>> {
+    return this.docs(
+      RegionalPrice,
       "prices",
       { pathParams: { id: requireAppId(id) } },
       options,
@@ -597,7 +624,8 @@ export class LudoDb {
     query?: { cc?: Country; from?: TimePoint; to?: TimePoint },
     options?: CallOptions,
   ): Promise<PriceHistory> {
-    return this.json(
+    return this.doc(
+      PriceHistory,
       "priceHistory",
       {
         pathParams: { id: requireAppId(id) },
@@ -618,8 +646,9 @@ export class LudoDb {
     id: number,
     query?: { from?: TimePoint; to?: TimePoint },
     options?: CallOptions,
-  ): Promise<BuildRow[]> {
-    return this.json(
+  ): Promise<DocList<BuildRow>> {
+    return this.docs(
+      BuildRow,
       "builds",
       {
         pathParams: { id: requireAppId(id) },
@@ -633,8 +662,13 @@ export class LudoDb {
    * Public Steam news.
    * @example await db.news(730)
    */
-  news(id: number, options?: CallOptions): Promise<NewsItem[]> {
-    return this.json("news", { pathParams: { id: requireAppId(id) } }, options);
+  news(id: number, options?: CallOptions): Promise<DocList<NewsItem>> {
+    return this.docs(
+      NewsItem,
+      "news",
+      { pathParams: { id: requireAppId(id) } },
+      options,
+    );
   }
 
   /**
@@ -647,7 +681,8 @@ export class LudoDb {
     query?: { lang?: Language },
     options?: CallOptions,
   ): Promise<Reviews> {
-    return this.json(
+    return this.doc(
+      Reviews,
       "reviews",
       {
         pathParams: { id: requireAppId(id) },
@@ -661,8 +696,9 @@ export class LudoDb {
    * Region-locked SKUs.
    * @example await db.regions(730)
    */
-  regions(id: number, options?: CallOptions): Promise<RegionSku[]> {
-    return this.json(
+  regions(id: number, options?: CallOptions): Promise<DocList<RegionSku>> {
+    return this.docs(
+      RegionSku,
       "regions",
       { pathParams: { id: requireAppId(id) } },
       options,
@@ -692,7 +728,8 @@ export class LudoDb {
    * @example await db.coalesce(status.ticket)
    */
   coalesce(ticket: string, options?: CallOptions): Promise<CoalescePending> {
-    return this.json(
+    return this.doc(
+      CoalescePending,
       "coalesce",
       { pathParams: { ticket: requireTicket(ticket) } },
       options,
@@ -707,8 +744,9 @@ export class LudoDb {
     id: number,
     query?: { from?: TimePoint; to?: TimePoint },
     options?: CallOptions,
-  ): Promise<FingerprintRow[]> {
-    return this.json(
+  ): Promise<DocList<FingerprintRow>> {
+    return this.docs(
+      FingerprintRow,
       "integrity",
       {
         pathParams: { id: requireAppId(id) },
@@ -726,8 +764,9 @@ export class LudoDb {
     id: number,
     players: number,
     options?: CallOptions,
-  ): Promise<FingerprintRow[]> {
-    return this.json(
+  ): Promise<DocList<FingerprintRow>> {
+    return this.docs(
+      FingerprintRow,
       "integrityForPlayers",
       {
         pathParams: {
@@ -747,7 +786,8 @@ export class LudoDb {
     items: readonly PlayerSample[],
     options?: CallOptions,
   ): Promise<PlayerVerifyResponse> {
-    return this.json(
+    return this.doc(
+      PlayerVerifyResponse,
       "verifyIntegrity",
       { body: { items: normalizePlayerItems(items) } },
       options,
@@ -763,7 +803,8 @@ export class LudoDb {
     items: readonly BuildSample[],
     options?: CallOptions,
   ): Promise<BuildVerifyResponse> {
-    return this.json(
+    return this.doc(
+      BuildVerifyResponse,
       "verifyBuilds",
       { body: { items: normalizeBuildItems(items) } },
       options,
@@ -808,21 +849,41 @@ export class LudoDb {
     );
   }
 
-  private json<T>(
+  private doc<T extends { raw: unknown }>(
+    ctor: new (raw: unknown) => T,
     name: OperationName,
     invoke?: Invoke,
     options?: CallOptions,
   ): Promise<T> {
-    return this.callJson<T>(name, invoke ?? {}, options).then(
+    return this.json(name, invoke, options).then((raw) => new ctor(raw));
+  }
+
+  private docs<T extends { raw: unknown }>(
+    ctor: new (raw: unknown) => T,
+    name: OperationName,
+    invoke?: Invoke,
+    options?: CallOptions,
+  ): Promise<DocList<T>> {
+    return this.json(name, invoke, options).then(
+      (raw) => new DocList(raw, ctor),
+    );
+  }
+
+  private json(
+    name: OperationName,
+    invoke?: Invoke,
+    options?: CallOptions,
+  ): Promise<unknown> {
+    return this.callJson(name, invoke ?? {}, options).then(
       (result) => result.data,
     );
   }
 
-  private async callJson<T>(
+  private async callJson(
     name: OperationName,
     invoke: Invoke,
     options?: CallOptions,
-  ): Promise<{ data: T; headers: Record<string, string> }> {
+  ): Promise<{ data: unknown; headers: Record<string, string> }> {
     const op = operation(name);
     const path = fillPath(op.path, invoke.pathParams ?? {});
     const response = await this.terminal(
@@ -837,7 +898,7 @@ export class LudoDb {
     if (response.status < 200 || response.status >= 300)
       throw httpError(response, path);
     return {
-      data: parseJsonBody(response, path) as T,
+      data: parseJsonBody(response, path),
       headers: response.headers,
     };
   }

@@ -56,7 +56,7 @@ def test_public_constants():
     assert "Musical Pig LLC" in DISCLAIMER
     assert LudoDb.disclaimer == DISCLAIMER
     assert LIMITS["requests_per_minute"] == 120
-    assert TYPE_SOURCE == "openapi-examples"
+    assert TYPE_SOURCE == "api-docs"
 
 
 def test_validation_helpers():
@@ -424,7 +424,7 @@ def test_client_errors_and_coalesce():
         polling.health()
     assert failed.value.path == "/api/v1/coalesce/ticket_1"
     assert slept == [0]
-    assert polling.health() == {"ok": True}
+    assert polling.health().raw == {"ok": True}
     assert all("evil.example" not in url for url in followed_urls)
 
     quiet = LudoDb(
@@ -434,7 +434,7 @@ def test_client_errors_and_coalesce():
         coalesce_interval_s=0,
         sleep=lambda _s: (_ for _ in ()).throw(AssertionError("sleep")),
     )
-    assert quiet.health() == {"ok": True}
+    assert quiet.health().raw == {"ok": True}
 
     once, once_urls = scripted(
         [
@@ -459,9 +459,9 @@ def test_client_errors_and_coalesce():
         hidden.append(headers)
         return 200, {}, json.dumps({"ok": True})
 
-    assert LudoDb(transport=capture, user_agent=False).health() == {"ok": True}
+    assert LudoDb(transport=capture, user_agent=False).health().raw == {"ok": True}
     assert "user-agent" not in hidden[0]
-    assert LudoDb(transport=capture, user_agent="  custom  ").health() == {"ok": True}
+    assert LudoDb(transport=capture, user_agent="  custom  ").health().raw == {"ok": True}
     assert hidden[1]["user-agent"] == "custom"
 
     studio_transport, _studio_urls = scripted(
@@ -480,14 +480,20 @@ def test_client_errors_and_coalesce():
         coalesce_attempts=3,
         coalesce_interval_s=0,
     )
-    assert live.studio(Studios.VALVE) == {"apps": [{"appid": 730}], "total": 7}
-    assert live.studio("Other", cc=Country.US) == {"apps": [{"appid": 570}], "total": None}
-    assert live.studio("Other") == {"apps": [{"appid": 570}], "total": None}
+    valve = live.studio(Studios.VALVE)
+    assert valve.apps.raw == [{"appid": 730}]
+    assert valve.total == 7
+    other = live.studio("Other", cc=Country.US)
+    assert other.apps.raw == [{"appid": 570}]
+    assert other.total is None
+    plain = live.studio("Other")
+    assert plain.apps.raw == [{"appid": 570}]
+    assert plain.total is None
     with pytest.raises(LudoDbValidationError):
         live.studio("  ")
     with pytest.raises(LudoDbValidationError):
         live.scene_heatmap(appid=-1)
-    assert live.scene_heatmap() == [{"appid": 1}]
+    assert live.scene_heatmap().raw == [{"appid": 1}]
     with pytest.raises(KeyError):
         operation("missing")
 
@@ -529,7 +535,7 @@ def test_urllib_transport_against_local_server():
         assert text == '{"ok":true}'
         assert "content-type" in headers
         client = LudoDb(base_url=base)
-        assert client.health() == {"ok": True}
+        assert client.health().raw == {"ok": True}
         status, _headers, text = urllib_transport("GET", base + "/boom", {"accept": "application/json"}, None)
         assert status == 500
         assert json.loads(text)["error"] == "nope"
