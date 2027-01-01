@@ -18,20 +18,20 @@ The server allows 120 requests a minute per IP, at most 20 of those in any 10 se
 | [TypeScript setup](#typescript-setup) | Node, browsers, package install |
 | [TypeScript rate limit](#typescript-rate-limit) | `rateLimit: true` and overrides |
 | [TypeScript tickets](#typescript-tickets) | `ticketStatus()` |
-| [TypeScript endpoints](#typescript-endpoints) | Every method |
+| [TypeScript endpoints](#typescript-endpoints) | Every method and its wrapper |
 | [TypeScript React](#typescript-react) | `useLudoQuery` |
 | [Python setup](#python-setup) | pip install |
 | [Python rate limit](#python-rate-limit) | `rate_limit=True` and overrides |
 | [Python tickets](#python-tickets) | `ticket_status()` |
-| [Python endpoints](#python-endpoints) | Every method |
+| [Python endpoints](#python-endpoints) | Every method and its wrapper |
 | [Java setup](#java-setup) | Maven coordinate |
 | [Java rate limit](#java-rate-limit) | `RateLimit.paced()` |
 | [Java tickets](#java-tickets) | `ticketStatus()` |
-| [Java endpoints](#java-endpoints) | Every method |
+| [Java endpoints](#java-endpoints) | Every method and its wrapper |
 | [C# setup](#c-setup) | .NET 8 package |
 | [C# rate limit](#c-rate-limit) | `RateLimit.Paced()` |
 | [C# tickets](#c-tickets) | `TicketStatus()` |
-| [C# endpoints](#c-endpoints) | Every method |
+| [C# endpoints](#c-endpoints) | Every method and its wrapper |
 | [Contract](#contract) | OpenAPI, tests, coverage |
 | [Version](#version) | `1.0.0` and CI build numbers |
 
@@ -162,7 +162,7 @@ With follow left off, catch `LudoDbBusyError`. `db.ticketStatus().state` is then
 
 ## TypeScript endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`).
+JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper.
 
 `from` and `to` are a pair, at most 7 days apart. A string is `YYYY-MM-DD` (the whole UTC day) or unix seconds. A number is unix seconds. A `Date` is sent as unix seconds. Pass both or neither.
 
@@ -180,51 +180,51 @@ const sampled = new Date("2023-11-14T22:13:20Z");
 const fp = "a".repeat(64);
 ```
 
-| Method | Call |
-| --- | --- |
-| `health` | `await db.health()` |
-| `pulse` | `await db.pulse()` |
-| `catalog` | `await db.catalog({ cc: Country.US })` |
-| `catalogLite` | `await db.catalogLite({ cc: Country.US })` |
-| `catalogCcu` | `await db.catalogCcu({ from: start, to: end })` |
-| `studio` | `await db.studio({ name: Studios.MusicalPig, cc: Country.US })` |
-| `chartsPlayers` | `await db.chartsPlayers()` |
-| `chartsGems` | `await db.chartsGems()` |
-| `chartsLookups` | `await db.chartsLookups()` |
-| `chartsSearches` | `await db.chartsSearches()` |
-| `chartsMovers` | `await db.chartsMovers()` |
-| `chartsNew` | `await db.chartsNew({ days: Lookback.Days90 })` |
-| `chartsDeals` | `await db.chartsDeals({ cc: Country.US })` |
-| `chartsUpcoming` | `await db.chartsUpcoming()` |
-| `chartsTracked` | `await db.chartsTracked()` |
-| `chartsTags` | `await db.chartsTags({ scope: TagScope.Catalog, type: TagKind.User })` |
-| `sceneHeatmap` | `await db.sceneHeatmap({ studio: Studios.Valve })` |
-| `sales` | `await db.sales()` |
-| `deals` | `await db.deals({ cc: Country.US })` |
-| `updates` | `await db.updates()` |
-| `policy` | `await db.policy()` |
-| `searchApps` | `await db.searchApps({ q: "counter", local: true })` |
-| `app` | `await db.app(730, { cc: Country.US })` |
-| `appsPlayers` | `await db.appsPlayers([730, 570])` |
-| `similarApps` | `await db.similarApps(730)` |
-| `players` | `await db.players(730, { lite: true, from: start, to: end })` |
-| `rank` | `await db.rank(730)` |
-| `forecast` | `await db.forecast(730, { horizon: Horizon.Days7 })` |
-| `prices` | `await db.prices(730)` |
-| `priceHistory` | `await db.priceHistory(730, { cc: Country.US, from: start, to: end })` |
-| `builds` | `await db.builds(730, { from: start, to: end })` |
-| `news` | `await db.news(730)` |
-| `reviews` | `await db.reviews(730, { lang: Language.EN })` |
-| `regions` | `await db.regions(730)` |
-| `exportAppsCsv` | `await db.exportAppsCsv()` |
-| `exportStudiosCsv` | `await db.exportStudiosCsv()` |
-| `coalesce` | `await db.coalesce(status.ticket)` |
-| `integrity` | `await db.integrity(730, { from: start, to: end })` |
-| `integrityForPlayers` | `await db.integrityForPlayers(730, 1000)` |
-| `verifyIntegrity` | `await db.verifyIntegrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
-| `verifyBuilds` | `await db.verifyBuilds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
-| `fingerprintsCsv` | `await db.fingerprintsCsv(730, { from: start, to: end })` |
-| `buildFingerprintsCsv` | `await db.buildFingerprintsCsv(730, { from: start, to: end })` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `health` | `Health` | `await db.health()` |
+| `pulse` | `Pulse` | `await db.pulse()` |
+| `catalog` | `DocList<AppCard>` | `await db.catalog({ cc: Country.US })` |
+| `catalogLite` | `DocList<AppCard>` | `await db.catalogLite({ cc: Country.US })` |
+| `catalogCcu` | `CatalogCcu` | `await db.catalogCcu({ from: start, to: end })` |
+| `studio` | `StudioResult` | `await db.studio({ name: Studios.MusicalPig, cc: Country.US })` |
+| `chartsPlayers` | `DocList<AppCard>` | `await db.chartsPlayers()` |
+| `chartsGems` | `DocList<AppCard>` | `await db.chartsGems()` |
+| `chartsLookups` | `DocList<LookupRow>` | `await db.chartsLookups()` |
+| `chartsSearches` | `DocList<LookupRow>` | `await db.chartsSearches()` |
+| `chartsMovers` | `DocList<MoverRow>` | `await db.chartsMovers()` |
+| `chartsNew` | `DocList<NewReleaseRow>` | `await db.chartsNew({ days: Lookback.Days90 })` |
+| `chartsDeals` | `DocList<ChartDealRow>` | `await db.chartsDeals({ cc: Country.US })` |
+| `chartsUpcoming` | `DocList<UpcomingRow>` | `await db.chartsUpcoming()` |
+| `chartsTracked` | `TrackedChart` | `await db.chartsTracked()` |
+| `chartsTags` | `TagChart` | `await db.chartsTags({ scope: TagScope.Catalog, type: TagKind.User })` |
+| `sceneHeatmap` | `Heatmap` | `await db.sceneHeatmap({ studio: Studios.Valve })` |
+| `sales` | `DocList<SaleEvent>` | `await db.sales()` |
+| `deals` | `DocList<Deal>` | `await db.deals({ cc: Country.US })` |
+| `updates` | `DocList<UpdateRow>` | `await db.updates()` |
+| `policy` | `Policy` | `await db.policy()` |
+| `searchApps` | `DocList<AppCard>` | `await db.searchApps({ q: "counter", local: true })` |
+| `app` | `AppCard` | `await db.app(730, { cc: Country.US })` |
+| `appsPlayers` | `DocList<PlayerSnapshot>` | `await db.appsPlayers([730, 570])` |
+| `similarApps` | `DocList<AppCard>` | `await db.similarApps(730)` |
+| `players` | `PlayerSeries` | `await db.players(730, { lite: true, from: start, to: end })` |
+| `rank` | `Rank` | `await db.rank(730)` |
+| `forecast` | `Forecast` | `await db.forecast(730, { horizon: Horizon.Days7 })` |
+| `prices` | `DocList<RegionalPrice>` | `await db.prices(730)` |
+| `priceHistory` | `PriceHistory` | `await db.priceHistory(730, { cc: Country.US, from: start, to: end })` |
+| `builds` | `DocList<BuildRow>` | `await db.builds(730, { from: start, to: end })` |
+| `news` | `DocList<NewsItem>` | `await db.news(730)` |
+| `reviews` | `Reviews` | `await db.reviews(730, { lang: Language.EN })` |
+| `regions` | `DocList<RegionSku>` | `await db.regions(730)` |
+| `exportAppsCsv` | `string` | `await db.exportAppsCsv()` |
+| `exportStudiosCsv` | `string` | `await db.exportStudiosCsv()` |
+| `coalesce` | `CoalescePending` | `await db.coalesce(status.ticket)` |
+| `integrity` | `DocList<FingerprintRow>` | `await db.integrity(730, { from: start, to: end })` |
+| `integrityForPlayers` | `DocList<FingerprintRow>` | `await db.integrityForPlayers(730, 1000)` |
+| `verifyIntegrity` | `PlayerVerifyResponse` | `await db.verifyIntegrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
+| `verifyBuilds` | `BuildVerifyResponse` | `await db.verifyBuilds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
+| `fingerprintsCsv` | `string` | `await db.fingerprintsCsv(730, { from: start, to: end })` |
+| `buildFingerprintsCsv` | `string` | `await db.buildFingerprintsCsv(730, { from: start, to: end })` |
 
 ## TypeScript React
 
@@ -291,7 +291,14 @@ With follow left off, catch `LudoDbBusyError`. `ticket_status()["state"]` is the
 
 ## Python endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). `from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. `from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
+
+```python
+health = db.health()
+health.ok
+health.field("region")
+health.missed()
+```
 
 ```python
 from datetime import date, datetime, timezone
@@ -302,51 +309,51 @@ sampled = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
 fp = "a" * 64
 ```
 
-| Method | Call |
-| --- | --- |
-| `health` | `db.health()` |
-| `pulse` | `db.pulse()` |
-| `catalog` | `db.catalog(cc=Country.US)` |
-| `catalog_lite` | `db.catalog_lite(cc=Country.US)` |
-| `catalog_ccu` | `db.catalog_ccu(from_=start, to=end)` |
-| `studio` | `db.studio(Studios.MUSICAL_PIG, cc=Country.US)` |
-| `charts_players` | `db.charts_players()` |
-| `charts_gems` | `db.charts_gems()` |
-| `charts_lookups` | `db.charts_lookups()` |
-| `charts_searches` | `db.charts_searches()` |
-| `charts_movers` | `db.charts_movers()` |
-| `charts_new` | `db.charts_new(days=Lookback.DAYS_90)` |
-| `charts_deals` | `db.charts_deals(cc=Country.US)` |
-| `charts_upcoming` | `db.charts_upcoming()` |
-| `charts_tracked` | `db.charts_tracked()` |
-| `charts_tags` | `db.charts_tags(scope=TagScope.CATALOG, type_=TagKind.USER)` |
-| `scene_heatmap` | `db.scene_heatmap(studio=Studios.VALVE)` |
-| `sales` | `db.sales()` |
-| `deals` | `db.deals(cc=Country.US)` |
-| `updates` | `db.updates()` |
-| `policy` | `db.policy()` |
-| `search_apps` | `db.search_apps(q="counter", local=True)` |
-| `app` | `db.app(730, cc=Country.US)` |
-| `apps_players` | `db.apps_players([730, 570])` |
-| `similar_apps` | `db.similar_apps(730)` |
-| `players` | `db.players(730, lite=True, from_=start, to=end)` |
-| `rank` | `db.rank(730)` |
-| `forecast` | `db.forecast(730, horizon=Horizon.DAYS_7)` |
-| `prices` | `db.prices(730)` |
-| `price_history` | `db.price_history(730, cc=Country.US, from_=start, to=end)` |
-| `builds` | `db.builds(730, from_=start, to=end)` |
-| `news` | `db.news(730)` |
-| `reviews` | `db.reviews(730, lang=Language.EN)` |
-| `regions` | `db.regions(730)` |
-| `export_apps_csv` | `db.export_apps_csv()` |
-| `export_studios_csv` | `db.export_studios_csv()` |
-| `coalesce` | `db.coalesce(status["ticket"])` |
-| `integrity` | `db.integrity(730, from_=start, to=end)` |
-| `integrity_for_players` | `db.integrity_for_players(730, 1000)` |
-| `verify_integrity` | `db.verify_integrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
-| `verify_builds` | `db.verify_builds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
-| `fingerprints_csv` | `db.fingerprints_csv(730, from_=start, to=end)` |
-| `build_fingerprints_csv` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `health` | `Health` | `db.health()` |
+| `pulse` | `Pulse` | `db.pulse()` |
+| `catalog` | `DocList` of `AppCard` | `db.catalog(cc=Country.US)` |
+| `catalog_lite` | `DocList` of `AppCard` | `db.catalog_lite(cc=Country.US)` |
+| `catalog_ccu` | `CatalogCcu` | `db.catalog_ccu(from_=start, to=end)` |
+| `studio` | `StudioResult` | `db.studio(Studios.MUSICAL_PIG, cc=Country.US)` |
+| `charts_players` | `DocList` of `AppCard` | `db.charts_players()` |
+| `charts_gems` | `DocList` of `AppCard` | `db.charts_gems()` |
+| `charts_lookups` | `DocList` of `LookupRow` | `db.charts_lookups()` |
+| `charts_searches` | `DocList` of `LookupRow` | `db.charts_searches()` |
+| `charts_movers` | `DocList` of `MoverRow` | `db.charts_movers()` |
+| `charts_new` | `DocList` of `NewReleaseRow` | `db.charts_new(days=Lookback.DAYS_90)` |
+| `charts_deals` | `DocList` of `ChartDealRow` | `db.charts_deals(cc=Country.US)` |
+| `charts_upcoming` | `DocList` of `UpcomingRow` | `db.charts_upcoming()` |
+| `charts_tracked` | `TrackedChart` | `db.charts_tracked()` |
+| `charts_tags` | `TagChart` | `db.charts_tags(scope=TagScope.CATALOG, type_=TagKind.USER)` |
+| `scene_heatmap` | `Heatmap` | `db.scene_heatmap(studio=Studios.VALVE)` |
+| `sales` | `DocList` of `SaleEvent` | `db.sales()` |
+| `deals` | `DocList` of `Deal` | `db.deals(cc=Country.US)` |
+| `updates` | `DocList` of `UpdateRow` | `db.updates()` |
+| `policy` | `Policy` | `db.policy()` |
+| `search_apps` | `DocList` of `AppCard` | `db.search_apps(q="counter", local=True)` |
+| `app` | `AppCard` | `db.app(730, cc=Country.US)` |
+| `apps_players` | `DocList` of `PlayerSnapshot` | `db.apps_players([730, 570])` |
+| `similar_apps` | `DocList` of `AppCard` | `db.similar_apps(730)` |
+| `players` | `PlayerSeries` | `db.players(730, lite=True, from_=start, to=end)` |
+| `rank` | `Rank` | `db.rank(730)` |
+| `forecast` | `Forecast` | `db.forecast(730, horizon=Horizon.DAYS_7)` |
+| `prices` | `DocList` of `RegionalPrice` | `db.prices(730)` |
+| `price_history` | `PriceHistory` | `db.price_history(730, cc=Country.US, from_=start, to=end)` |
+| `builds` | `DocList` of `BuildRow` | `db.builds(730, from_=start, to=end)` |
+| `news` | `DocList` of `NewsItem` | `db.news(730)` |
+| `reviews` | `Reviews` | `db.reviews(730, lang=Language.EN)` |
+| `regions` | `DocList` of `RegionSku` | `db.regions(730)` |
+| `export_apps_csv` | `str` | `db.export_apps_csv()` |
+| `export_studios_csv` | `str` | `db.export_studios_csv()` |
+| `coalesce` | `CoalescePending` | `db.coalesce(status["ticket"])` |
+| `integrity` | `DocList` of `FingerprintRow` | `db.integrity(730, from_=start, to=end)` |
+| `integrity_for_players` | `DocList` of `FingerprintRow` | `db.integrity_for_players(730, 1000)` |
+| `verify_integrity` | `PlayerVerifyResponse` | `db.verify_integrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
+| `verify_builds` | `BuildVerifyResponse` | `db.verify_builds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
+| `fingerprints_csv` | `str` | `db.fingerprints_csv(730, from_=start, to=end)` |
+| `build_fingerprints_csv` | `str` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
 
 ## Java setup
 
@@ -398,7 +405,7 @@ With follow left off, catch `LudoDbBusyException`. `ticket` and `poll` are on th
 
 ## Java endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw()` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw()` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
 
 ```java
 Health health = db.health();
@@ -414,51 +421,51 @@ Instant sampled = Instant.parse("2023-11-14T22:13:20Z");
 String fp = "a".repeat(64);
 ```
 
-| Method | Call |
-| --- | --- |
-| `health` | `db.health()` |
-| `pulse` | `db.pulse()` |
-| `catalog` | `db.catalog(Country.US)` |
-| `catalogLite` | `db.catalogLite(Country.US)` |
-| `catalogCcu` | `db.catalogCcu(start, end)` |
-| `studio` | `db.studio(Studios.MUSICAL_PIG, Country.US)` |
-| `chartsPlayers` | `db.chartsPlayers()` |
-| `chartsGems` | `db.chartsGems()` |
-| `chartsLookups` | `db.chartsLookups()` |
-| `chartsSearches` | `db.chartsSearches()` |
-| `chartsMovers` | `db.chartsMovers()` |
-| `chartsNew` | `db.chartsNew(Lookback.DAYS_90)` |
-| `chartsDeals` | `db.chartsDeals(Country.US)` |
-| `chartsUpcoming` | `db.chartsUpcoming()` |
-| `chartsTracked` | `db.chartsTracked()` |
-| `chartsTags` | `db.chartsTags(TagScope.CATALOG, TagKind.USER)` |
-| `sceneHeatmap` | `db.sceneHeatmap(null, Studios.VALVE, null)` |
-| `sales` | `db.sales()` |
-| `deals` | `db.deals(Country.US)` |
-| `updates` | `db.updates()` |
-| `policy` | `db.policy()` |
-| `searchApps` | `db.searchApps("counter", true)` |
-| `app` | `db.app(730L, Country.US)` |
-| `appsPlayers` | `db.appsPlayers(List.of(730L, 570L))` |
-| `similarApps` | `db.similarApps(730L)` |
-| `players` | `db.players(730L, true, start, end)` |
-| `rank` | `db.rank(730L)` |
-| `forecast` | `db.forecast(730L, Horizon.DAYS_7)` |
-| `prices` | `db.prices(730L)` |
-| `priceHistory` | `db.priceHistory(730L, Country.US, start, end)` |
-| `builds` | `db.builds(730L, start, end)` |
-| `news` | `db.news(730L)` |
-| `reviews` | `db.reviews(730L, Language.EN)` |
-| `regions` | `db.regions(730L)` |
-| `exportAppsCsv` | `db.exportAppsCsv()` |
-| `exportStudiosCsv` | `db.exportStudiosCsv()` |
-| `coalesce` | `db.coalesce(status.ticket)` |
-| `integrity` | `db.integrity(730L, start, end)` |
-| `integrityForPlayers` | `db.integrityForPlayers(730L, 1000L)` |
-| `verifyIntegrity` | `db.verifyIntegrity(List.of(PlayerSample.fingerprint(fp), PlayerSample.of(730L, 1000L, sampled)))` |
-| `verifyBuilds` | `db.verifyBuilds(List.of(BuildSample.fingerprint(fp), BuildSample.of(730L, 731L, "public", 1L, fp, sampled)))` |
-| `fingerprintsCsv` | `db.fingerprintsCsv(730L, start, end)` |
-| `buildFingerprintsCsv` | `db.buildFingerprintsCsv(730L, start, end)` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `health` | `Health` | `db.health()` |
+| `pulse` | `Pulse` | `db.pulse()` |
+| `catalog` | `DocList<AppCard>` | `db.catalog(Country.US)` |
+| `catalogLite` | `DocList<AppCard>` | `db.catalogLite(Country.US)` |
+| `catalogCcu` | `CatalogCcu` | `db.catalogCcu(start, end)` |
+| `studio` | `StudioResult` | `db.studio(Studios.MUSICAL_PIG, Country.US)` |
+| `chartsPlayers` | `DocList<AppCard>` | `db.chartsPlayers()` |
+| `chartsGems` | `DocList<AppCard>` | `db.chartsGems()` |
+| `chartsLookups` | `DocList<LookupRow>` | `db.chartsLookups()` |
+| `chartsSearches` | `DocList<LookupRow>` | `db.chartsSearches()` |
+| `chartsMovers` | `DocList<MoverRow>` | `db.chartsMovers()` |
+| `chartsNew` | `DocList<NewReleaseRow>` | `db.chartsNew(Lookback.DAYS_90)` |
+| `chartsDeals` | `DocList<ChartDealRow>` | `db.chartsDeals(Country.US)` |
+| `chartsUpcoming` | `DocList<UpcomingRow>` | `db.chartsUpcoming()` |
+| `chartsTracked` | `TrackedChart` | `db.chartsTracked()` |
+| `chartsTags` | `TagChart` | `db.chartsTags(TagScope.CATALOG, TagKind.USER)` |
+| `sceneHeatmap` | `Heatmap` | `db.sceneHeatmap(null, Studios.VALVE, null)` |
+| `sales` | `DocList<SaleEvent>` | `db.sales()` |
+| `deals` | `DocList<Deal>` | `db.deals(Country.US)` |
+| `updates` | `DocList<UpdateRow>` | `db.updates()` |
+| `policy` | `Policy` | `db.policy()` |
+| `searchApps` | `DocList<AppCard>` | `db.searchApps("counter", true)` |
+| `app` | `AppCard` | `db.app(730L, Country.US)` |
+| `appsPlayers` | `DocList<PlayerSnapshot>` | `db.appsPlayers(List.of(730L, 570L))` |
+| `similarApps` | `DocList<AppCard>` | `db.similarApps(730L)` |
+| `players` | `PlayerSeries` | `db.players(730L, true, start, end)` |
+| `rank` | `Rank` | `db.rank(730L)` |
+| `forecast` | `Forecast` | `db.forecast(730L, Horizon.DAYS_7)` |
+| `prices` | `DocList<RegionalPrice>` | `db.prices(730L)` |
+| `priceHistory` | `PriceHistory` | `db.priceHistory(730L, Country.US, start, end)` |
+| `builds` | `DocList<BuildRow>` | `db.builds(730L, start, end)` |
+| `news` | `DocList<NewsItem>` | `db.news(730L)` |
+| `reviews` | `Reviews` | `db.reviews(730L, Language.EN)` |
+| `regions` | `DocList<RegionSku>` | `db.regions(730L)` |
+| `exportAppsCsv` | `String` | `db.exportAppsCsv()` |
+| `exportStudiosCsv` | `String` | `db.exportStudiosCsv()` |
+| `coalesce` | `CoalescePending` | `db.coalesce(status.ticket)` |
+| `integrity` | `DocList<FingerprintRow>` | `db.integrity(730L, start, end)` |
+| `integrityForPlayers` | `DocList<FingerprintRow>` | `db.integrityForPlayers(730L, 1000L)` |
+| `verifyIntegrity` | `PlayerVerifyResponse` | `db.verifyIntegrity(List.of(PlayerSample.fingerprint(fp), PlayerSample.of(730L, 1000L, sampled)))` |
+| `verifyBuilds` | `BuildVerifyResponse` | `db.verifyBuilds(List.of(BuildSample.fingerprint(fp), BuildSample.of(730L, 731L, "public", 1L, fp, sampled)))` |
+| `fingerprintsCsv` | `String` | `db.fingerprintsCsv(730L, start, end)` |
+| `buildFingerprintsCsv` | `String` | `db.buildFingerprintsCsv(730L, start, end)` |
 
 ## C# setup
 
@@ -511,7 +518,7 @@ With follow left off, catch `LudoDbBusyException`. The ticket is on the exceptio
 
 ## C# endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank` (C# cannot name that member `Rank` on a type named `Rank`). The field is still `Rank`. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank` (C# cannot name that member `Rank` on a type named `Rank`). The field is still `Rank`. The Returns column names that wrapper. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
 
 ```csharp
 var health = db.Health();
@@ -527,51 +534,51 @@ var sampled = DateTimeOffset.Parse("2023-11-14T22:13:20Z");
 var fp = new string('a', 64);
 ```
 
-| Method | Call |
-| --- | --- |
-| `Health` | `db.Health()` |
-| `Pulse` | `db.Pulse()` |
-| `Catalog` | `db.Catalog(Country.US)` |
-| `CatalogLite` | `db.CatalogLite(Country.US)` |
-| `CatalogCcu` | `db.CatalogCcu(start, end)` |
-| `Studio` | `db.Studio(Studios.MusicalPig, Country.US)` |
-| `ChartsPlayers` | `db.ChartsPlayers()` |
-| `ChartsGems` | `db.ChartsGems()` |
-| `ChartsLookups` | `db.ChartsLookups()` |
-| `ChartsSearches` | `db.ChartsSearches()` |
-| `ChartsMovers` | `db.ChartsMovers()` |
-| `ChartsNew` | `db.ChartsNew(Lookback.Days90)` |
-| `ChartsDeals` | `db.ChartsDeals(Country.US)` |
-| `ChartsUpcoming` | `db.ChartsUpcoming()` |
-| `ChartsTracked` | `db.ChartsTracked()` |
-| `ChartsTags` | `db.ChartsTags(TagScope.Catalog, TagKind.User)` |
-| `SceneHeatmap` | `db.SceneHeatmap(null, Studios.Valve, null)` |
-| `Sales` | `db.Sales()` |
-| `Deals` | `db.Deals(Country.US)` |
-| `Updates` | `db.Updates()` |
-| `Policy` | `db.Policy()` |
-| `SearchApps` | `db.SearchApps("counter", true)` |
-| `App` | `db.App(730, Country.US)` |
-| `AppsPlayers` | `db.AppsPlayers(new object[] { 730L, 570L })` |
-| `SimilarApps` | `db.SimilarApps(730)` |
-| `Players` | `db.Players(730, true, start, end)` |
-| `Rank` | `db.Rank(730)` |
-| `Forecast` | `db.Forecast(730, Horizon.Days7)` |
-| `Prices` | `db.Prices(730)` |
-| `PriceHistory` | `db.PriceHistory(730, Country.US, start, end)` |
-| `Builds` | `db.Builds(730, start, end)` |
-| `News` | `db.News(730)` |
-| `Reviews` | `db.Reviews(730, Language.EN)` |
-| `Regions` | `db.Regions(730)` |
-| `ExportAppsCsv` | `db.ExportAppsCsv()` |
-| `ExportStudiosCsv` | `db.ExportStudiosCsv()` |
-| `Coalesce` | `db.Coalesce(status.Ticket)` |
-| `Integrity` | `db.Integrity(730, start, end)` |
-| `IntegrityForPlayers` | `db.IntegrityForPlayers(730, 1000)` |
-| `VerifyIntegrity` | `db.VerifyIntegrity(new[] { PlayerSample.Fingerprint(fp), PlayerSample.Of(730, 1000, sampled) })` |
-| `VerifyBuilds` | `db.VerifyBuilds(new[] { BuildSample.Fingerprint(fp), BuildSample.Of(730, 731, "public", 1, fp, sampled) })` |
-| `FingerprintsCsv` | `db.FingerprintsCsv(730, start, end)` |
-| `BuildFingerprintsCsv` | `db.BuildFingerprintsCsv(730, start, end)` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `Health` | `Health` | `db.Health()` |
+| `Pulse` | `Pulse` | `db.Pulse()` |
+| `Catalog` | `DocList<AppCard>` | `db.Catalog(Country.US)` |
+| `CatalogLite` | `DocList<AppCard>` | `db.CatalogLite(Country.US)` |
+| `CatalogCcu` | `CatalogCcu` | `db.CatalogCcu(start, end)` |
+| `Studio` | `StudioResult` | `db.Studio(Studios.MusicalPig, Country.US)` |
+| `ChartsPlayers` | `DocList<AppCard>` | `db.ChartsPlayers()` |
+| `ChartsGems` | `DocList<AppCard>` | `db.ChartsGems()` |
+| `ChartsLookups` | `DocList<LookupRow>` | `db.ChartsLookups()` |
+| `ChartsSearches` | `DocList<LookupRow>` | `db.ChartsSearches()` |
+| `ChartsMovers` | `DocList<MoverRow>` | `db.ChartsMovers()` |
+| `ChartsNew` | `DocList<NewReleaseRow>` | `db.ChartsNew(Lookback.Days90)` |
+| `ChartsDeals` | `DocList<ChartDealRow>` | `db.ChartsDeals(Country.US)` |
+| `ChartsUpcoming` | `DocList<UpcomingRow>` | `db.ChartsUpcoming()` |
+| `ChartsTracked` | `TrackedChart` | `db.ChartsTracked()` |
+| `ChartsTags` | `TagChart` | `db.ChartsTags(TagScope.Catalog, TagKind.User)` |
+| `SceneHeatmap` | `Heatmap` | `db.SceneHeatmap(null, Studios.Valve, null)` |
+| `Sales` | `DocList<SaleEvent>` | `db.Sales()` |
+| `Deals` | `DocList<Deal>` | `db.Deals(Country.US)` |
+| `Updates` | `DocList<UpdateRow>` | `db.Updates()` |
+| `Policy` | `Policy` | `db.Policy()` |
+| `SearchApps` | `DocList<AppCard>` | `db.SearchApps("counter", true)` |
+| `App` | `AppCard` | `db.App(730, Country.US)` |
+| `AppsPlayers` | `DocList<PlayerSnapshot>` | `db.AppsPlayers(new object[] { 730L, 570L })` |
+| `SimilarApps` | `DocList<AppCard>` | `db.SimilarApps(730)` |
+| `Players` | `PlayerSeries` | `db.Players(730, true, start, end)` |
+| `Rank` | `AppRank` | `db.Rank(730)` |
+| `Forecast` | `Forecast` | `db.Forecast(730, Horizon.Days7)` |
+| `Prices` | `DocList<RegionalPrice>` | `db.Prices(730)` |
+| `PriceHistory` | `PriceHistory` | `db.PriceHistory(730, Country.US, start, end)` |
+| `Builds` | `DocList<BuildRow>` | `db.Builds(730, start, end)` |
+| `News` | `DocList<NewsItem>` | `db.News(730)` |
+| `Reviews` | `Reviews` | `db.Reviews(730, Language.EN)` |
+| `Regions` | `DocList<RegionSku>` | `db.Regions(730)` |
+| `ExportAppsCsv` | `string` | `db.ExportAppsCsv()` |
+| `ExportStudiosCsv` | `string` | `db.ExportStudiosCsv()` |
+| `Coalesce` | `CoalescePending` | `db.Coalesce(status.Ticket)` |
+| `Integrity` | `DocList<FingerprintRow>` | `db.Integrity(730, start, end)` |
+| `IntegrityForPlayers` | `DocList<FingerprintRow>` | `db.IntegrityForPlayers(730, 1000)` |
+| `VerifyIntegrity` | `PlayerVerifyResponse` | `db.VerifyIntegrity(new[] { PlayerSample.Fingerprint(fp), PlayerSample.Of(730, 1000, sampled) })` |
+| `VerifyBuilds` | `BuildVerifyResponse` | `db.VerifyBuilds(new[] { BuildSample.Fingerprint(fp), BuildSample.Of(730, 731, "public", 1, fp, sampled) })` |
+| `FingerprintsCsv` | `string` | `db.FingerprintsCsv(730, start, end)` |
+| `BuildFingerprintsCsv` | `string` | `db.BuildFingerprintsCsv(730, start, end)` |
 
 ## Contract
 

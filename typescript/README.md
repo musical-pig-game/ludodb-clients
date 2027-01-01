@@ -15,7 +15,7 @@ Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CS
 | [Countries and languages](#countries-and-languages) | `Country.US` and `Language.EN`                |
 | [Studios](#studios)                                 | Common company names, including `Musical Pig` |
 | [Tickets](#tickets)                                 | Busy HTTP 202, and `ticketStatus()`           |
-| [Endpoints](#endpoints)                             | Every method                                  |
+| [Endpoints](#endpoints)                             | Every method and its wrapper                  |
 | [React](#react)                                     | `useLudoQuery`                                |
 
 ## Setup
@@ -113,7 +113,7 @@ if (status.ticketed) {
 
 ## Endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`).
+JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper.
 
 `from` and `to` are a pair, at most 7 days apart. A string is `YYYY-MM-DD` (the whole UTC day) or unix seconds. A number is unix seconds. A `Date` is sent as unix seconds. Pass both or neither. `days` is a `Lookback` (`Lookback.Days90`). `horizon` is a `Horizon` (`Horizon.Days7`).
 
@@ -131,51 +131,51 @@ const sampled = new Date("2023-11-14T22:13:20Z");
 const fp = "a".repeat(64);
 ```
 
-| Method                 | Call                                                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `health`               | `await db.health()`                                                                                        |
-| `pulse`                | `await db.pulse()`                                                                                         |
-| `catalog`              | `await db.catalog({ cc: Country.US })`                                                                     |
-| `catalogLite`          | `await db.catalogLite({ cc: Country.US })`                                                                 |
-| `catalogCcu`           | `await db.catalogCcu({ from: start, to: end })`                                                            |
-| `studio`               | `await db.studio({ name: Studios.MusicalPig, cc: Country.US })`                                            |
-| `chartsPlayers`        | `await db.chartsPlayers()`                                                                                 |
-| `chartsGems`           | `await db.chartsGems()`                                                                                    |
-| `chartsLookups`        | `await db.chartsLookups()`                                                                                 |
-| `chartsSearches`       | `await db.chartsSearches()`                                                                                |
-| `chartsMovers`         | `await db.chartsMovers()`                                                                                  |
-| `chartsNew`            | `await db.chartsNew({ days: Lookback.Days90 })`                                                            |
-| `chartsDeals`          | `await db.chartsDeals({ cc: Country.US })`                                                                 |
-| `chartsUpcoming`       | `await db.chartsUpcoming()`                                                                                |
-| `chartsTracked`        | `await db.chartsTracked()`                                                                                 |
-| `chartsTags`           | `await db.chartsTags({ scope: TagScope.Catalog, type: TagKind.User })`                                     |
-| `sceneHeatmap`         | `await db.sceneHeatmap({ studio: Studios.Valve })`                                                         |
-| `sales`                | `await db.sales()`                                                                                         |
-| `deals`                | `await db.deals({ cc: Country.US })`                                                                       |
-| `updates`              | `await db.updates()`                                                                                       |
-| `policy`               | `await db.policy()`                                                                                        |
-| `searchApps`           | `await db.searchApps({ q: "counter", local: true })`                                                       |
-| `app`                  | `await db.app(730, { cc: Country.US })`                                                                    |
-| `appsPlayers`          | `await db.appsPlayers([730, 570])`                                                                         |
-| `similarApps`          | `await db.similarApps(730)`                                                                                |
-| `players`              | `await db.players(730, { lite: true, from: start, to: end })`                                              |
-| `rank`                 | `await db.rank(730)`                                                                                       |
-| `forecast`             | `await db.forecast(730, { horizon: Horizon.Days7 })`                                                       |
-| `prices`               | `await db.prices(730)`                                                                                     |
-| `priceHistory`         | `await db.priceHistory(730, { cc: Country.US, from: start, to: end })`                                     |
-| `builds`               | `await db.builds(730, { from: start, to: end })`                                                           |
-| `news`                 | `await db.news(730)`                                                                                       |
-| `reviews`              | `await db.reviews(730, { lang: Language.EN })`                                                             |
-| `regions`              | `await db.regions(730)`                                                                                    |
-| `exportAppsCsv`        | `await db.exportAppsCsv()`                                                                                 |
-| `exportStudiosCsv`     | `await db.exportStudiosCsv()`                                                                              |
-| `coalesce`             | `await db.coalesce(status.ticket)`                                                                         |
-| `integrity`            | `await db.integrity(730, { from: start, to: end })`                                                        |
-| `integrityForPlayers`  | `await db.integrityForPlayers(730, 1000)`                                                                  |
-| `verifyIntegrity`      | `await db.verifyIntegrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])`            |
-| `verifyBuilds`         | `await db.verifyBuilds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
-| `fingerprintsCsv`      | `await db.fingerprintsCsv(730, { from: start, to: end })`                                                  |
-| `buildFingerprintsCsv` | `await db.buildFingerprintsCsv(730, { from: start, to: end })`                                             |
+| Method                 | Returns                   | Call                                                                                                       |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `health`               | `Health`                  | `await db.health()`                                                                                        |
+| `pulse`                | `Pulse`                   | `await db.pulse()`                                                                                         |
+| `catalog`              | `DocList<AppCard>`        | `await db.catalog({ cc: Country.US })`                                                                     |
+| `catalogLite`          | `DocList<AppCard>`        | `await db.catalogLite({ cc: Country.US })`                                                                 |
+| `catalogCcu`           | `CatalogCcu`              | `await db.catalogCcu({ from: start, to: end })`                                                            |
+| `studio`               | `StudioResult`            | `await db.studio({ name: Studios.MusicalPig, cc: Country.US })`                                            |
+| `chartsPlayers`        | `DocList<AppCard>`        | `await db.chartsPlayers()`                                                                                 |
+| `chartsGems`           | `DocList<AppCard>`        | `await db.chartsGems()`                                                                                    |
+| `chartsLookups`        | `DocList<LookupRow>`      | `await db.chartsLookups()`                                                                                 |
+| `chartsSearches`       | `DocList<LookupRow>`      | `await db.chartsSearches()`                                                                                |
+| `chartsMovers`         | `DocList<MoverRow>`       | `await db.chartsMovers()`                                                                                  |
+| `chartsNew`            | `DocList<NewReleaseRow>`  | `await db.chartsNew({ days: Lookback.Days90 })`                                                            |
+| `chartsDeals`          | `DocList<ChartDealRow>`   | `await db.chartsDeals({ cc: Country.US })`                                                                 |
+| `chartsUpcoming`       | `DocList<UpcomingRow>`    | `await db.chartsUpcoming()`                                                                                |
+| `chartsTracked`        | `TrackedChart`            | `await db.chartsTracked()`                                                                                 |
+| `chartsTags`           | `TagChart`                | `await db.chartsTags({ scope: TagScope.Catalog, type: TagKind.User })`                                     |
+| `sceneHeatmap`         | `Heatmap`                 | `await db.sceneHeatmap({ studio: Studios.Valve })`                                                         |
+| `sales`                | `DocList<SaleEvent>`      | `await db.sales()`                                                                                         |
+| `deals`                | `DocList<Deal>`           | `await db.deals({ cc: Country.US })`                                                                       |
+| `updates`              | `DocList<UpdateRow>`      | `await db.updates()`                                                                                       |
+| `policy`               | `Policy`                  | `await db.policy()`                                                                                        |
+| `searchApps`           | `DocList<AppCard>`        | `await db.searchApps({ q: "counter", local: true })`                                                       |
+| `app`                  | `AppCard`                 | `await db.app(730, { cc: Country.US })`                                                                    |
+| `appsPlayers`          | `DocList<PlayerSnapshot>` | `await db.appsPlayers([730, 570])`                                                                         |
+| `similarApps`          | `DocList<AppCard>`        | `await db.similarApps(730)`                                                                                |
+| `players`              | `PlayerSeries`            | `await db.players(730, { lite: true, from: start, to: end })`                                              |
+| `rank`                 | `Rank`                    | `await db.rank(730)`                                                                                       |
+| `forecast`             | `Forecast`                | `await db.forecast(730, { horizon: Horizon.Days7 })`                                                       |
+| `prices`               | `DocList<RegionalPrice>`  | `await db.prices(730)`                                                                                     |
+| `priceHistory`         | `PriceHistory`            | `await db.priceHistory(730, { cc: Country.US, from: start, to: end })`                                     |
+| `builds`               | `DocList<BuildRow>`       | `await db.builds(730, { from: start, to: end })`                                                           |
+| `news`                 | `DocList<NewsItem>`       | `await db.news(730)`                                                                                       |
+| `reviews`              | `Reviews`                 | `await db.reviews(730, { lang: Language.EN })`                                                             |
+| `regions`              | `DocList<RegionSku>`      | `await db.regions(730)`                                                                                    |
+| `exportAppsCsv`        | `string`                  | `await db.exportAppsCsv()`                                                                                 |
+| `exportStudiosCsv`     | `string`                  | `await db.exportStudiosCsv()`                                                                              |
+| `coalesce`             | `CoalescePending`         | `await db.coalesce(status.ticket)`                                                                         |
+| `integrity`            | `DocList<FingerprintRow>` | `await db.integrity(730, { from: start, to: end })`                                                        |
+| `integrityForPlayers`  | `DocList<FingerprintRow>` | `await db.integrityForPlayers(730, 1000)`                                                                  |
+| `verifyIntegrity`      | `PlayerVerifyResponse`    | `await db.verifyIntegrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])`            |
+| `verifyBuilds`         | `BuildVerifyResponse`     | `await db.verifyBuilds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
+| `fingerprintsCsv`      | `string`                  | `await db.fingerprintsCsv(730, { from: start, to: end })`                                                  |
+| `buildFingerprintsCsv` | `string`                  | `await db.buildFingerprintsCsv(730, { from: start, to: end })`                                             |
 
 `studio` returns `StudioResult`. `apps` is a `DocList` of `AppCard`. `total` is the `X-Studio-Total` header. `appsPlayers` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the 64-hex hash. `of` takes the stored fields and unix seconds or a `Date`. Do not pass a plain object.
 

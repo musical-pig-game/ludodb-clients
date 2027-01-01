@@ -15,7 +15,7 @@ Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CS
 | [Countries and languages](#countries-and-languages) | `Country.US` and `Language.EN` |
 | [Studios](#studios) | Common company names, including `Musical Pig` |
 | [Tickets](#tickets) | Busy HTTP 202, and `TicketStatus()` |
-| [Endpoints](#endpoints) | Every method |
+| [Endpoints](#endpoints) | Every method and its wrapper |
 
 ## Setup
 
@@ -100,7 +100,7 @@ if (status.Ticketed)
 
 ## Endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank`, because C# will not put a member named `Rank` on a type named `Rank`. The field is still `Rank`. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank`, because C# will not put a member named `Rank` on a type named `Rank`. The field is still `Rank`. The Returns column names that wrapper. Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
 
 ```csharp
 Health health = db.Health();
@@ -117,51 +117,51 @@ var sampled = DateTimeOffset.Parse("2023-11-14T22:13:20Z");
 var fp = new string('a', 64);
 ```
 
-| Method | Call |
-| --- | --- |
-| `Health` | `db.Health()` |
-| `Pulse` | `db.Pulse()` |
-| `Catalog` | `db.Catalog(Country.US)` |
-| `CatalogLite` | `db.CatalogLite(Country.US)` |
-| `CatalogCcu` | `db.CatalogCcu(start, end)` |
-| `Studio` | `db.Studio(Studios.MusicalPig, Country.US)` |
-| `ChartsPlayers` | `db.ChartsPlayers()` |
-| `ChartsGems` | `db.ChartsGems()` |
-| `ChartsLookups` | `db.ChartsLookups()` |
-| `ChartsSearches` | `db.ChartsSearches()` |
-| `ChartsMovers` | `db.ChartsMovers()` |
-| `ChartsNew` | `db.ChartsNew(Lookback.Days90)` |
-| `ChartsDeals` | `db.ChartsDeals(Country.US)` |
-| `ChartsUpcoming` | `db.ChartsUpcoming()` |
-| `ChartsTracked` | `db.ChartsTracked()` |
-| `ChartsTags` | `db.ChartsTags(TagScope.Catalog, TagKind.User)` |
-| `SceneHeatmap` | `db.SceneHeatmap(null, Studios.Valve, null)` |
-| `Sales` | `db.Sales()` |
-| `Deals` | `db.Deals(Country.US)` |
-| `Updates` | `db.Updates()` |
-| `Policy` | `db.Policy()` |
-| `SearchApps` | `db.SearchApps("counter", true)` |
-| `App` | `db.App(730, Country.US)` |
-| `AppsPlayers` | `db.AppsPlayers(new object[] { 730L, 570L })` |
-| `SimilarApps` | `db.SimilarApps(730)` |
-| `Players` | `db.Players(730, true, start, end)` |
-| `Rank` | `db.Rank(730)` |
-| `Forecast` | `db.Forecast(730, Horizon.Days7)` |
-| `Prices` | `db.Prices(730)` |
-| `PriceHistory` | `db.PriceHistory(730, Country.US, start, end)` |
-| `Builds` | `db.Builds(730, start, end)` |
-| `News` | `db.News(730)` |
-| `Reviews` | `db.Reviews(730, Language.EN)` |
-| `Regions` | `db.Regions(730)` |
-| `ExportAppsCsv` | `db.ExportAppsCsv()` |
-| `ExportStudiosCsv` | `db.ExportStudiosCsv()` |
-| `Coalesce` | `db.Coalesce(status.Ticket)` |
-| `Integrity` | `db.Integrity(730, start, end)` |
-| `IntegrityForPlayers` | `db.IntegrityForPlayers(730, 1000)` |
-| `VerifyIntegrity` | `db.VerifyIntegrity(new[] { PlayerSample.Fingerprint(fp), PlayerSample.Of(730, 1000, sampled) })` |
-| `VerifyBuilds` | `db.VerifyBuilds(new[] { BuildSample.Fingerprint(fp), BuildSample.Of(730, 731, "public", 1, fp, sampled) })` |
-| `FingerprintsCsv` | `db.FingerprintsCsv(730, start, end)` |
-| `BuildFingerprintsCsv` | `db.BuildFingerprintsCsv(730, start, end)` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `Health` | `Health` | `db.Health()` |
+| `Pulse` | `Pulse` | `db.Pulse()` |
+| `Catalog` | `DocList<AppCard>` | `db.Catalog(Country.US)` |
+| `CatalogLite` | `DocList<AppCard>` | `db.CatalogLite(Country.US)` |
+| `CatalogCcu` | `CatalogCcu` | `db.CatalogCcu(start, end)` |
+| `Studio` | `StudioResult` | `db.Studio(Studios.MusicalPig, Country.US)` |
+| `ChartsPlayers` | `DocList<AppCard>` | `db.ChartsPlayers()` |
+| `ChartsGems` | `DocList<AppCard>` | `db.ChartsGems()` |
+| `ChartsLookups` | `DocList<LookupRow>` | `db.ChartsLookups()` |
+| `ChartsSearches` | `DocList<LookupRow>` | `db.ChartsSearches()` |
+| `ChartsMovers` | `DocList<MoverRow>` | `db.ChartsMovers()` |
+| `ChartsNew` | `DocList<NewReleaseRow>` | `db.ChartsNew(Lookback.Days90)` |
+| `ChartsDeals` | `DocList<ChartDealRow>` | `db.ChartsDeals(Country.US)` |
+| `ChartsUpcoming` | `DocList<UpcomingRow>` | `db.ChartsUpcoming()` |
+| `ChartsTracked` | `TrackedChart` | `db.ChartsTracked()` |
+| `ChartsTags` | `TagChart` | `db.ChartsTags(TagScope.Catalog, TagKind.User)` |
+| `SceneHeatmap` | `Heatmap` | `db.SceneHeatmap(null, Studios.Valve, null)` |
+| `Sales` | `DocList<SaleEvent>` | `db.Sales()` |
+| `Deals` | `DocList<Deal>` | `db.Deals(Country.US)` |
+| `Updates` | `DocList<UpdateRow>` | `db.Updates()` |
+| `Policy` | `Policy` | `db.Policy()` |
+| `SearchApps` | `DocList<AppCard>` | `db.SearchApps("counter", true)` |
+| `App` | `AppCard` | `db.App(730, Country.US)` |
+| `AppsPlayers` | `DocList<PlayerSnapshot>` | `db.AppsPlayers(new object[] { 730L, 570L })` |
+| `SimilarApps` | `DocList<AppCard>` | `db.SimilarApps(730)` |
+| `Players` | `PlayerSeries` | `db.Players(730, true, start, end)` |
+| `Rank` | `AppRank` | `db.Rank(730)` |
+| `Forecast` | `Forecast` | `db.Forecast(730, Horizon.Days7)` |
+| `Prices` | `DocList<RegionalPrice>` | `db.Prices(730)` |
+| `PriceHistory` | `PriceHistory` | `db.PriceHistory(730, Country.US, start, end)` |
+| `Builds` | `DocList<BuildRow>` | `db.Builds(730, start, end)` |
+| `News` | `DocList<NewsItem>` | `db.News(730)` |
+| `Reviews` | `Reviews` | `db.Reviews(730, Language.EN)` |
+| `Regions` | `DocList<RegionSku>` | `db.Regions(730)` |
+| `ExportAppsCsv` | `string` | `db.ExportAppsCsv()` |
+| `ExportStudiosCsv` | `string` | `db.ExportStudiosCsv()` |
+| `Coalesce` | `CoalescePending` | `db.Coalesce(status.Ticket)` |
+| `Integrity` | `DocList<FingerprintRow>` | `db.Integrity(730, start, end)` |
+| `IntegrityForPlayers` | `DocList<FingerprintRow>` | `db.IntegrityForPlayers(730, 1000)` |
+| `VerifyIntegrity` | `PlayerVerifyResponse` | `db.VerifyIntegrity(new[] { PlayerSample.Fingerprint(fp), PlayerSample.Of(730, 1000, sampled) })` |
+| `VerifyBuilds` | `BuildVerifyResponse` | `db.VerifyBuilds(new[] { BuildSample.Fingerprint(fp), BuildSample.Of(730, 731, "public", 1, fp, sampled) })` |
+| `FingerprintsCsv` | `string` | `db.FingerprintsCsv(730, start, end)` |
+| `BuildFingerprintsCsv` | `string` | `db.BuildFingerprintsCsv(730, start, end)` |
 
 `days` is a `Lookback` (`Lookback.Days90`). `horizon` is a `Horizon` (`Horizon.Days7`). `AppsPlayers` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `Fingerprint` takes the hash. `Of` also accepts `DateTime` or `DateTimeOffset`. Do not build a dictionary.
 

@@ -15,7 +15,7 @@ Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CS
 | [Countries and languages](#countries-and-languages) | `Country.US` and `Language.EN` |
 | [Studios](#studios) | Common company names, including `Musical Pig` |
 | [Tickets](#tickets) | Busy HTTP 202, and `ticket_status()` |
-| [Endpoints](#endpoints) | Every method |
+| [Endpoints](#endpoints) | Every method and its wrapper |
 
 ## Setup
 
@@ -95,6 +95,15 @@ if status["ticketed"]:
 
 ## Endpoints
 
+JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper.
+
+```python
+health = db.health()
+health.ok
+health.field("region")
+health.missed()
+```
+
 `from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
 
 ```python
@@ -106,59 +115,52 @@ sampled = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
 fp = "a" * 64
 ```
 
-| Method | Call |
-| --- | --- |
-| `health` | `db.health()` |
-| `pulse` | `db.pulse()` |
-| `catalog` | `db.catalog(cc=Country.US)` |
-| `catalog_lite` | `db.catalog_lite(cc=Country.US)` |
-| `catalog_ccu` | `db.catalog_ccu(from_=start, to=end)` |
-| `studio` | `db.studio(Studios.MUSICAL_PIG, cc=Country.US)` |
-| `charts_players` | `db.charts_players()` |
-| `charts_gems` | `db.charts_gems()` |
-| `charts_lookups` | `db.charts_lookups()` |
-| `charts_searches` | `db.charts_searches()` |
-| `charts_movers` | `db.charts_movers()` |
-| `charts_new` | `db.charts_new(days=Lookback.DAYS_90)` |
-| `charts_deals` | `db.charts_deals(cc=Country.US)` |
-| `charts_upcoming` | `db.charts_upcoming()` |
-| `charts_tracked` | `db.charts_tracked()` |
-| `charts_tags` | `db.charts_tags(scope=TagScope.CATALOG, type_=TagKind.USER)` |
-| `scene_heatmap` | `db.scene_heatmap(studio=Studios.VALVE)` |
-| `sales` | `db.sales()` |
-| `deals` | `db.deals(cc=Country.US)` |
-| `updates` | `db.updates()` |
-| `policy` | `db.policy()` |
-| `search_apps` | `db.search_apps(q="counter", local=True)` |
-| `app` | `db.app(730, cc=Country.US)` |
-| `apps_players` | `db.apps_players([730, 570])` |
-| `similar_apps` | `db.similar_apps(730)` |
-| `players` | `db.players(730, lite=True, from_=start, to=end)` |
-| `rank` | `db.rank(730)` |
-| `forecast` | `db.forecast(730, horizon=Horizon.DAYS_7)` |
-| `prices` | `db.prices(730)` |
-| `price_history` | `db.price_history(730, cc=Country.US, from_=start, to=end)` |
-| `builds` | `db.builds(730, from_=start, to=end)` |
-| `news` | `db.news(730)` |
-| `reviews` | `db.reviews(730, lang=Language.EN)` |
-| `regions` | `db.regions(730)` |
-| `export_apps_csv` | `db.export_apps_csv()` |
-| `export_studios_csv` | `db.export_studios_csv()` |
-| `coalesce` | `db.coalesce(status["ticket"])` |
-| `integrity` | `db.integrity(730, from_=start, to=end)` |
-| `integrity_for_players` | `db.integrity_for_players(730, 1000)` |
-| `verify_integrity` | `db.verify_integrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
-| `verify_builds` | `db.verify_builds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
-| `fingerprints_csv` | `db.fingerprints_csv(730, from_=start, to=end)` |
-| `build_fingerprints_csv` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
+| Method | Returns | Call |
+| --- | --- | --- |
+| `health` | `Health` | `db.health()` |
+| `pulse` | `Pulse` | `db.pulse()` |
+| `catalog` | `DocList` of `AppCard` | `db.catalog(cc=Country.US)` |
+| `catalog_lite` | `DocList` of `AppCard` | `db.catalog_lite(cc=Country.US)` |
+| `catalog_ccu` | `CatalogCcu` | `db.catalog_ccu(from_=start, to=end)` |
+| `studio` | `StudioResult` | `db.studio(Studios.MUSICAL_PIG, cc=Country.US)` |
+| `charts_players` | `DocList` of `AppCard` | `db.charts_players()` |
+| `charts_gems` | `DocList` of `AppCard` | `db.charts_gems()` |
+| `charts_lookups` | `DocList` of `LookupRow` | `db.charts_lookups()` |
+| `charts_searches` | `DocList` of `LookupRow` | `db.charts_searches()` |
+| `charts_movers` | `DocList` of `MoverRow` | `db.charts_movers()` |
+| `charts_new` | `DocList` of `NewReleaseRow` | `db.charts_new(days=Lookback.DAYS_90)` |
+| `charts_deals` | `DocList` of `ChartDealRow` | `db.charts_deals(cc=Country.US)` |
+| `charts_upcoming` | `DocList` of `UpcomingRow` | `db.charts_upcoming()` |
+| `charts_tracked` | `TrackedChart` | `db.charts_tracked()` |
+| `charts_tags` | `TagChart` | `db.charts_tags(scope=TagScope.CATALOG, type_=TagKind.USER)` |
+| `scene_heatmap` | `Heatmap` | `db.scene_heatmap(studio=Studios.VALVE)` |
+| `sales` | `DocList` of `SaleEvent` | `db.sales()` |
+| `deals` | `DocList` of `Deal` | `db.deals(cc=Country.US)` |
+| `updates` | `DocList` of `UpdateRow` | `db.updates()` |
+| `policy` | `Policy` | `db.policy()` |
+| `search_apps` | `DocList` of `AppCard` | `db.search_apps(q="counter", local=True)` |
+| `app` | `AppCard` | `db.app(730, cc=Country.US)` |
+| `apps_players` | `DocList` of `PlayerSnapshot` | `db.apps_players([730, 570])` |
+| `similar_apps` | `DocList` of `AppCard` | `db.similar_apps(730)` |
+| `players` | `PlayerSeries` | `db.players(730, lite=True, from_=start, to=end)` |
+| `rank` | `Rank` | `db.rank(730)` |
+| `forecast` | `Forecast` | `db.forecast(730, horizon=Horizon.DAYS_7)` |
+| `prices` | `DocList` of `RegionalPrice` | `db.prices(730)` |
+| `price_history` | `PriceHistory` | `db.price_history(730, cc=Country.US, from_=start, to=end)` |
+| `builds` | `DocList` of `BuildRow` | `db.builds(730, from_=start, to=end)` |
+| `news` | `DocList` of `NewsItem` | `db.news(730)` |
+| `reviews` | `Reviews` | `db.reviews(730, lang=Language.EN)` |
+| `regions` | `DocList` of `RegionSku` | `db.regions(730)` |
+| `export_apps_csv` | `str` | `db.export_apps_csv()` |
+| `export_studios_csv` | `str` | `db.export_studios_csv()` |
+| `coalesce` | `CoalescePending` | `db.coalesce(status["ticket"])` |
+| `integrity` | `DocList` of `FingerprintRow` | `db.integrity(730, from_=start, to=end)` |
+| `integrity_for_players` | `DocList` of `FingerprintRow` | `db.integrity_for_players(730, 1000)` |
+| `verify_integrity` | `PlayerVerifyResponse` | `db.verify_integrity([PlayerSample.fingerprint(fp), PlayerSample.of(730, 1000, sampled)])` |
+| `verify_builds` | `BuildVerifyResponse` | `db.verify_builds([BuildSample.fingerprint(fp), BuildSample.of(730, 731, "public", 1, fp, sampled)])` |
+| `fingerprints_csv` | `str` | `db.fingerprints_csv(730, from_=start, to=end)` |
+| `build_fingerprints_csv` | `str` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). `days` is a `Lookback` (`Lookback.DAYS_90`). `horizon` is a `Horizon` (`Horizon.DAYS_7`). `apps_players` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the hash. `of` takes the stored fields and unix seconds, a `date` (midnight UTC), or a `datetime`. Do not pass a dict.
-
-```python
-health = db.health()
-health.ok
-health.field("region")
-health.missed()
-```
+`days` is a `Lookback` (`Lookback.DAYS_90`). `horizon` is a `Horizon` (`Horizon.DAYS_7`). `apps_players` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the hash. `of` takes the stored fields and unix seconds, a `date` (midnight UTC), or a `datetime`. Do not pass a dict.
 
 `player_fingerprint` and `build_fingerprint` recompute the SHA-256 values documented on the API page. Every public method has a docstring example.
