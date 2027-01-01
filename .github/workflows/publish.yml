@@ -1,0 +1,83 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, without the v prefix"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set version
+        run: echo "${{ github.event.inputs.version || github.ref_name }}" | sed 's/^v//' > ../VERSION
+      - run: python ../scripts/apply_version.py
+      - run: python -m pip install build
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  typescript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - name: Set version
+        run: echo "${{ github.event.inputs.version || github.ref_name }}" | sed 's/^v//' > ../VERSION
+      - run: npm ci
+      - run: npm run build
+      - run: npm publish --access public --provenance
+
+  java:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          server-id: central
+      - name: Set version
+        run: echo "${{ github.event.inputs.version || github.ref_name }}" | sed 's/^v//' > ../VERSION
+      - run: python3 ../scripts/apply_version.py
+      - run: mvn -B -DskipTests deploy
+
+  csharp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Set version
+        run: echo "${{ github.event.inputs.version || github.ref_name }}" | sed 's/^v//' > VERSION
+      - run: python3 scripts/apply_version.py
+      - run: dotnet pack csharp/src/LudoDb.Sdk/LudoDb.Sdk.csproj --configuration Release --output csharp/artifact
+      - run: dotnet nuget push csharp/artifact/*.nupkg --source https://api.nuget.org/v3/index.json --skip-duplicate

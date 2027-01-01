@@ -1,0 +1,2406 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LudoDB Public API",
+    "version": "1",
+    "description": "Host: https://api.ludodb.com\nJSON endpoints over HTTPS. No API keys or accounts required. CORS supports GET, HEAD, POST, and OPTIONS. Standard rate limits apply at 120 requests per minute per IP address, no more than 20 of those in any 10 seconds, and 120 distinct titles per hour. Past 20 in 10 seconds, further requests are refused for 10 seconds. JSON responses are cached for 30 seconds; the CSV export is updated as a 5-minute snapshot.\nNot affiliated with, sponsored by, or endorsed by Valve Corporation.\nOperator: Musical Pig LLC."
+  },
+  "servers": [
+    {
+      "url": "https://api.ludodb.com"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Service health",
+        "description": "Service health\nsteam.exhausted pauses live Steam polls. catalog is title counts.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Service health",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true,
+                  "name": "ludodb",
+                  "operator": "Musical Pig LLC",
+                  "operatorUrl": "https://musical-pig.com",
+                  "steam": {
+                    "exhausted": false
+                  },
+                  "slow": false,
+                  "catalog": {
+                    "titles": 2864,
+                    "limit": 15000,
+                    "priced": 2654
+                  },
+                  "notices": []
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/health"
+        ]
+      }
+    },
+    "/api/v1/pulse": {
+      "get": {
+        "summary": "Homepage rails",
+        "description": "Homepage rails\nEach key is an AppCard[]. Live lists are longer. comingSoon is new on the store.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Homepage rails",
+            "content": {
+              "application/json": {
+                "example": {
+                  "comingSoon": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "updated": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "mostPlayed": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "topRated": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "deals": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "gems": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "moving": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ],
+                  "week": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/pulse"
+        ]
+      }
+    },
+    "/api/v1/catalog": {
+      "get": {
+        "summary": "Full sampled catalog",
+        "description": "Full sampled catalog",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Optional store region for the display price (us, eu, gb, …).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full sampled catalog",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/lite": {
+      "get": {
+        "summary": "Slim catalog cards for list pages",
+        "description": "Slim catalog cards for list pages\nAppCard[] without descriptions, DLC, or editions.\nspark24 stays so list cards can draw the 24h sparkline.",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Optional store region for the display price (us, eu, gb, …).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slim catalog cards for list pages",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false,
+                    "dlc": [],
+                    "editions": []
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/catalog/lite"
+        ]
+      }
+    },
+    "/api/v1/catalog/ccu": {
+      "get": {
+        "summary": "Summed in-game count over time",
+        "description": "Summed in-game count over time\ncurrent is the sum of sampled in-game counts.\nseries is { t, v }[]. t is unix seconds. All-time downsampled, plus the last 7 days raw.\nCatalog in-game series, raw window (unix seconds or YYYY-MM-DD, max 7 days)\nseries is raw catalog totals in that window. current is the latest catalog total.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from, to",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds or YYYY-MM-DD. Both required. Window at most 7 days. A date is that UTC day.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Summed in-game count over time",
+            "content": {
+              "application/json": {
+                "example": {
+                  "current": 4147266,
+                  "sampledAt": "2026-09-08T23:31:38Z",
+                  "series": [
+                    {
+                      "t": 1788660090,
+                      "v": 547351
+                    },
+                    {
+                      "t": 1788663690,
+                      "v": 612004
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/catalog/ccu",
+          "/api/v1/catalog/ccu?from=&to="
+        ]
+      }
+    },
+    "/api/v1/studio": {
+      "get": {
+        "summary": "Titles for one developer or publisher",
+        "description": "Titles for one developer or publisher\nAppCard[], ordered by in-game count, at most 1,000.\nX-Studio-Total is the uncapped title count for that company.\nStudio names are listed in /api/v1/export/studios.csv.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Optional store region for the display price (us, eu, gb, …).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Titles for one developer or publisher",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/studio?name="
+        ]
+      }
+    },
+    "/api/v1/charts/players": {
+      "get": {
+        "summary": "Most played (top 100)",
+        "description": "Most played (top 100)\nAppCard[]. Top 100 by current players.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Most played (top 100)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/players"
+        ]
+      }
+    },
+    "/api/v1/charts/gems": {
+      "get": {
+        "summary": "Hidden gems filter",
+        "description": "Hidden gems filter\nAppCard[] after the hidden-gems filter.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Hidden gems filter",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/gems"
+        ]
+      }
+    },
+    "/api/v1/charts/lookups": {
+      "get": {
+        "summary": "Most opened titles (hashed unique-ish views)",
+        "description": "Most opened titles (hashed unique-ish views)\nQuery text and IPs are not stored. hits are unique-ish game-page opens.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Most opened titles (hashed unique-ish views)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "hits": 16,
+                    "firstAt": "2026-09-06T21:00:00Z",
+                    "lastAt": "2026-09-08T23:00:00Z",
+                    "hours": 11,
+                    "peakHourHits": 3
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/lookups"
+        ]
+      }
+    },
+    "/api/v1/charts/searches": {
+      "get": {
+        "summary": "Titles that appeared in search (query text is not stored)",
+        "description": "Titles that appeared in search (query text is not stored)\nThe search string is not stored. hits are titles that appeared in search.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Titles that appeared in search (query text is not stored)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "hits": 4,
+                    "firstAt": "2026-09-07T18:00:00Z",
+                    "lastAt": "2026-09-08T22:00:00Z",
+                    "hours": 3,
+                    "peakHourHits": 2
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/searches"
+        ]
+      }
+    },
+    "/api/v1/charts/movers": {
+      "get": {
+        "summary": "Unusual in-game counts versus that title's typical hour of week",
+        "description": "Unusual in-game counts versus that title's typical hour of week\nresidualPct ranks the title against its typical hour of week. Titles under about 150 in-game stay out. No extra Steam calls.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Unusual in-game counts versus that title's typical hour of week",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "currentPlayers": 900000,
+                    "expected": 620000,
+                    "residualPct": 45,
+                    "delta24h": 12000,
+                    "steamDeck": "playable",
+                    "mature": false,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "reviewDelta": 420
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/movers"
+        ]
+      }
+    },
+    "/api/v1/charts/new": {
+      "get": {
+        "summary": "Released titles in a lookback (7, 30, 90, 182, or 365 days)",
+        "description": "Released titles in a lookback (7, 30, 90, 182, or 365 days)\nreleaseDate is the store date in the lookback. Coming soon stays out.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "90"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Released titles in a lookback (7, 30, 90, 182, or 365 days)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "releaseDate": "Aug 21, 2012",
+                    "currentPlayers": 499779
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/new?days=90"
+        ]
+      }
+    },
+    "/api/v1/charts/deals": {
+      "get": {
+        "summary": "On-sale titles for a region (top 200)",
+        "description": "On-sale titles for a region (top 200)\nCurrent sampled discounts, highest percent first. Not the full catalog.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "us"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "On-sale titles for a region (top 200)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "priceCents": 0,
+                    "priceInitialCents": 0
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/deals?cc=us"
+        ]
+      }
+    },
+    "/api/v1/charts/upcoming": {
+      "get": {
+        "summary": "Coming-soon titles",
+        "description": "Coming-soon titles\ncomingSoon titles are sampled. releaseDate can be a placeholder.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Coming-soon titles",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "comingSoon": true,
+                    "releaseDate": "Dec 1, 2026"
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/upcoming"
+        ]
+      }
+    },
+    "/api/v1/charts/tracked": {
+      "get": {
+        "summary": "Player-poll bands and the tracked in-game ladder",
+        "description": "Player-poll bands and the tracked in-game ladder\ncounts are poll-band counts for the tracked ladder.\ntitles is every title on that ladder, by people in-game.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Player-poll bands and the tracked in-game ladder",
+            "content": {
+              "application/json": {
+                "example": {
+                  "counts": [
+                    150,
+                    1850,
+                    3000,
+                    10000
+                  ],
+                  "titles": [
+                    {
+                      "appid": 730,
+                      "name": "Counter-Strike 2",
+                      "currentPlayers": 499779
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/tracked"
+        ]
+      }
+    },
+    "/api/v1/charts/tags": {
+      "get": {
+        "summary": "Tag breakdown, player ladder",
+        "description": "Tag breakdown, player ladder\nPlayer-poll ladder. share is the percent of that set with the tag.\nsegments are Steam user tags on the same titles. rest is the bar outside the first 12.\nTag breakdown, full catalog\nFull catalog. share is the percent of stored titles with the tag.\nUser-tag breakdown, player ladder\nUser tags on the player ladder. Open spans only.\nUser-tag breakdown, full catalog\nUser tags on the full catalog. Open spans only.",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "catalog"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "user"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tag breakdown, player ladder",
+            "content": {
+              "application/json": {
+                "example": {
+                  "titles": 15000,
+                  "tags": [
+                    {
+                      "name": "Indie",
+                      "titles": 7738,
+                      "share": 52,
+                      "rest": 800,
+                      "segments": [
+                        {
+                          "name": "Roguelike",
+                          "titles": 2100,
+                          "share": 27
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Action",
+                      "titles": 5526,
+                      "share": 37
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/charts/tags",
+          "/api/v1/charts/tags?scope=catalog",
+          "/api/v1/charts/tags?type=user",
+          "/api/v1/charts/tags?scope=catalog&type=user"
+        ]
+      }
+    },
+    "/api/v1/scene/heatmap": {
+      "get": {
+        "summary": "Daily mean concurrent players, last 12 months, for the ladder or one tag, studio, or title",
+        "description": "Daily mean concurrent players, last 12 months, for the ladder or one tag, studio, or title\nNo filter is the player ladder. One of appid, tag, or studio.",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "One catalog tag. Aliases such as indie map to the catalog name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "studio",
+            "in": "query",
+            "required": false,
+            "description": "Developer or publisher name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "appid",
+            "in": "query",
+            "required": false,
+            "description": "One title. Wins over tag and studio.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily mean concurrent players, last 12 months, for the ladder or one tag, studio, or title",
+            "content": {
+              "application/json": {
+                "example": {
+                  "label": "Player ladder",
+                  "titles": 15000,
+                  "from": "2025-12-16",
+                  "to": "2026-12-16",
+                  "days": [
+                    {
+                      "date": "2026-12-15",
+                      "mean": 4100000,
+                      "peak": 5200000
+                    },
+                    {
+                      "date": "2026-12-16",
+                      "mean": 3900000,
+                      "peak": 4700000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/scene/heatmap"
+        ]
+      }
+    },
+    "/api/v1/sales": {
+      "get": {
+        "summary": "Sale calendar",
+        "description": "Sale calendar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sale calendar",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "name": "Steam Autumn Sale 2026",
+                    "kind": "seasonal",
+                    "starts": "2026-10-01T00:00:00Z",
+                    "ends": "2026-10-08T00:00:00Z",
+                    "source": "https://partner.steamgames.com/doc/marketing/upcoming_events"
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/sales"
+        ]
+      }
+    },
+    "/api/v1/deals": {
+      "get": {
+        "summary": "Current discounts for a region",
+        "description": "Current discounts for a region\ncents is the current price in the smallest currency unit.",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "us"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current discounts for a region",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 570,
+                    "name": "Dota 2",
+                    "cc": "us",
+                    "currency": "USD",
+                    "cents": 0,
+                    "initialCents": 0,
+                    "discount": 0
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/deals?cc=us"
+        ]
+      }
+    },
+    "/api/v1/updates": {
+      "get": {
+        "summary": "Recent depot build IDs",
+        "description": "Recent depot build IDs\nOne row per public build, newest first. Not one row per depot.\nbuildId is a recent depot build ID LudoDB has sampled.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Recent depot build IDs",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "buildId": 20458890,
+                    "branch": "public",
+                    "at": "2026-08-24T23:39:20Z"
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/updates"
+        ]
+      }
+    },
+    "/api/v1/policy": {
+      "get": {
+        "summary": "No-edit statement",
+        "description": "No-edit statement",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-edit statement",
+            "content": {
+              "application/json": {
+                "example": {
+                  "statement": "LudoDB does not hide, edit, or omit player counts or prices after ingest. Corrections are append-only.",
+                  "chartsEdited": false,
+                  "publisherOptOut": false,
+                  "operator": "Musical Pig LLC",
+                  "operatorUrl": "https://musical-pig.com",
+                  "recentIngests": [
+                    {
+                      "kind": "ingest",
+                      "count": 100,
+                      "fingerprint": "abc123",
+                      "note": "730",
+                      "at": "2026-09-08T00:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/policy"
+        ]
+      }
+    },
+    "/api/v1/apps": {
+      "get": {
+        "summary": "Title search (max 80 characters)",
+        "description": "Title search (max 80 characters)\nAppCard[].",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "local",
+            "in": "query",
+            "required": false,
+            "description": "local=1 skips the Steam store fallback.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Title search (max 80 characters)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps?q="
+        ]
+      }
+    },
+    "/api/v1/apps/{id}": {
+      "get": {
+        "summary": "App card",
+        "description": "App card\nA live object may also include dlc, editions, and spark24.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Adds regional price fields. Example: cc=us.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "App card",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appid": 730,
+                  "name": "Counter-Strike 2",
+                  "type": "game",
+                  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                  "developers": "Valve",
+                  "publishers": "Valve",
+                  "free": true,
+                  "mature": false,
+                  "requiredAge": 0,
+                  "tags": [
+                    "Action",
+                    "Free to Play",
+                    "Multiplayer"
+                  ],
+                  "currentPlayers": 499779,
+                  "peakAll": 1337437,
+                  "peak24h": 1337437,
+                  "delta24h": -58331,
+                  "reviewPositive": 8452479,
+                  "reviewNegative": 1387191,
+                  "releaseDate": "Aug 21, 2012",
+                  "comingSoon": false,
+                  "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                  "usCents": 0,
+                  "usInitialCents": 0,
+                  "usLowCents": 0,
+                  "steamDeck": "playable",
+                  "steamAi": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}"
+        ]
+      }
+    },
+    "/api/v1/apps/players": {
+      "get": {
+        "summary": "Current players for up to 20 titles",
+        "description": "Current players for up to 20 titles\ncurrent is the stored count. This call does not ask Steam. sampledAt is when Steam last wrote it, not this request.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current players for up to 20 titles",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "current": 612004,
+                    "sampledAt": "2026-12-19T16:12:00Z"
+                  },
+                  {
+                    "appid": 570,
+                    "current": 481112,
+                    "sampledAt": "2026-12-19T15:40:00Z"
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/players?ids="
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/similar": {
+      "get": {
+        "summary": "Same tags, similar review volume",
+        "description": "Same tags, similar review volume\nSlim AppCard[] sharing one of this title's first three store tags and the same review-count band. A mechanical overlap, not a recommendation.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Same tags, similar review volume",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "appid": 730,
+                    "name": "Counter-Strike 2",
+                    "type": "game",
+                    "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg",
+                    "developers": "Valve",
+                    "publishers": "Valve",
+                    "free": true,
+                    "mature": false,
+                    "requiredAge": 0,
+                    "tags": [
+                      "Action",
+                      "Free to Play",
+                      "Multiplayer"
+                    ],
+                    "currentPlayers": 499779,
+                    "peakAll": 1337437,
+                    "peak24h": 1337437,
+                    "delta24h": -58331,
+                    "reviewPositive": 8452479,
+                    "reviewNegative": 1387191,
+                    "releaseDate": "Aug 21, 2012",
+                    "comingSoon": false,
+                    "shortDescription": "For over two decades, Counter-Strike has offered an elite competitive experience…",
+                    "usCents": 0,
+                    "usInitialCents": 0,
+                    "usLowCents": 0,
+                    "steamDeck": "playable",
+                    "steamAi": false
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/similar"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/players": {
+      "get": {
+        "summary": "Player series",
+        "description": "Player series\nseries is { t, v }[]. t is unix seconds, v is the in-game count. About 2000 min/max points, plus the last 7 days raw.\ngapFill is an hour-of-week guess when live samples are stale, not a live count.\nintervalMs is the open-page sample interval. rank is the 1-based place. ladderMs is that place's refresh.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.\nPlayer series, lite shape (about 200 points)\nLive count, peaks, sample clock, and gap fill stay on the object.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.\nPlayer series, raw window (unix seconds or YYYY-MM-DD, max 7 days)\nseries is the raw samples in that window.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "1"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from, to",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds or YYYY-MM-DD. Both required. Window at most 7 days. A date is that UTC day.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Player series",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appid": 730,
+                  "current": 492943,
+                  "peak24h": 1337437,
+                  "peakAll": 1337437,
+                  "intervalMs": 60000,
+                  "sampledAt": "2026-09-08T23:31:00Z",
+                  "steam": {
+                    "exhausted": false
+                  },
+                  "gapFill": {
+                    "active": false,
+                    "since": null,
+                    "series": []
+                  },
+                  "onLadder": true,
+                  "rank": 1,
+                  "ladderMs": 300000,
+                  "series": [
+                    {
+                      "t": 1788660090,
+                      "v": 547351
+                    },
+                    {
+                      "t": 1788663690,
+                      "v": 612004
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/players",
+          "/api/v1/apps/{id}/players?lite=1",
+          "/api/v1/apps/{id}/players?from=&to="
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/rank": {
+      "get": {
+        "summary": "CCU rank and the chart update timer (5m, 15m, 1h, 4h)",
+        "description": "CCU rank and the chart update timer (5m, 15m, 1h, 4h)\nrank is the 1-based in-game place, or 0 off the ladder. Does not sample Steam.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CCU rank and the chart update timer (5m, 15m, 1h, 4h)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appid": 960910,
+                  "rank": 1842,
+                  "onLadder": true,
+                  "ladderMs": 900000,
+                  "band": "15m"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/rank"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/forecast": {
+      "get": {
+        "summary": "Player estimates (24h, 7d, 14d, 21d, 30d)",
+        "description": "Player estimates (24h, 7d, 14d, 21d, 30d)\nThese lines are guesses, not Valve forecasts. ok is false with reason short_history when too few samples exist (horizonHours is still set).\nlines.tags is omitted without a tag cohort. lines.fit is the same model drawn on hours already sampled. trajectory is launch, sale, growth, or steady.\nmodel.kind is fade (launch and post-discount: also floor and halfLifeHours), growth (climbing weeks: also ceiling), or steady.\nmapePct is the hour-of-week residual as a percent, used for the low/high band. missPct is a 48-hour walk-forward miss on titles with enough history, not an accuracy badge.\npeak is the highest likely point in the chosen window.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "7d"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Player estimates (24h, 7d, 14d, 21d, 30d)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true,
+                  "horizonHours": 24,
+                  "lines": {
+                    "fit": [
+                      {
+                        "t": 1788660090,
+                        "v": 547351
+                      },
+                      {
+                        "t": 1788663690,
+                        "v": 612004
+                      }
+                    ],
+                    "low": [
+                      {
+                        "t": 1788660090,
+                        "v": 547351
+                      },
+                      {
+                        "t": 1788663690,
+                        "v": 612004
+                      }
+                    ],
+                    "likely": [
+                      {
+                        "t": 1788660090,
+                        "v": 547351
+                      },
+                      {
+                        "t": 1788663690,
+                        "v": 612004
+                      }
+                    ],
+                    "high": [
+                      {
+                        "t": 1788660090,
+                        "v": 547351
+                      },
+                      {
+                        "t": 1788663690,
+                        "v": 612004
+                      }
+                    ],
+                    "tags": [
+                      {
+                        "t": 1788660090,
+                        "v": 547351
+                      },
+                      {
+                        "t": 1788663690,
+                        "v": 612004
+                      }
+                    ]
+                  },
+                  "mapePct": 14,
+                  "missPct": 18,
+                  "trajectory": "steady",
+                  "peak": {
+                    "t": 1788746490,
+                    "v": 512000
+                  },
+                  "model": {
+                    "now": 499779,
+                    "daily": 0.012,
+                    "sigma": 0.14,
+                    "mapePct": 14,
+                    "season": "title",
+                    "trajectory": "steady",
+                    "kind": "steady"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/forecast?horizon=7d"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/prices": {
+      "get": {
+        "summary": "Regional prices",
+        "description": "Regional prices\nOne row per sampled store region. cents is the smallest currency unit.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Regional prices",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "cc": "us",
+                    "currency": "USD",
+                    "cents": 0,
+                    "initialCents": 0,
+                    "discount": 0,
+                    "sampledAt": "2026-09-06T02:03:08Z"
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/prices"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/prices/history": {
+      "get": {
+        "summary": "Price history + historical low",
+        "description": "Price history + historical low\nseries v is cents. All-time downsampled, plus the last 7 days raw.\nlowCents is the lowest sampled price in that region.\nPrice history, raw window (unix seconds or YYYY-MM-DD, max 7 days)\nseries is the raw price samples in that window. v is cents.\nlowCents is the lowest sampled price in that region.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "us"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from, to",
+            "in": "query",
+            "required": false,
+            "description": "Unix seconds or YYYY-MM-DD. Both required. Window at most 7 days. A date is that UTC day.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Price history + historical low",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appid": 730,
+                  "cc": "us",
+                  "lowCents": 0,
+                  "lowAt": "2026-09-05T22:01:00Z",
+                  "series": [
+                    {
+                      "t": 1788660090,
+                      "v": 0
+                    },
+                    {
+                      "t": 1788746490,
+                      "v": 0
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/prices/history?cc=us",
+          "/api/v1/apps/{id}/prices/history?cc=us&from=&to="
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/builds": {
+      "get": {
+        "summary": "Depot build history",
+        "description": "Depot build history\nNewest first. One row when the public build id or a depot manifest id changes.\ndepot is 0 for the branch pointer. manifest is empty unless the public payload includes a depot manifest id.\nepochSecond is the recorded sample time, not the request time. fingerprint is SHA-256 of appid:depot:branch:buildId:manifest:epochSecond.\nPrivate branches are not stored. This does not include file lists or download sizes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from, to",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Unix seconds or YYYY-MM-DD. Inclusive. A date for from starts at 00:00:00Z. A date for to ends at 23:59:59Z.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Depot build history",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "buildId": 20458890,
+                    "branch": "public",
+                    "description": "",
+                    "timeUpdated": "2026-08-24T23:39:20Z",
+                    "depot": 0,
+                    "manifest": "",
+                    "epochSecond": 1787614760,
+                    "fingerprint": "f13e80c9db67766443842cbdebd058d507558e97d915bcdb59d0f0cee16e5e8b"
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/builds"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/news": {
+      "get": {
+        "summary": "Public Steam news",
+        "description": "Public Steam news",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public Steam news",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "gid": "1841579228676851",
+                    "title": "Counter-Strike 2 Update",
+                    "url": "https://steamcommunity.com/games/730/announcements",
+                    "at": "2026-08-24T23:39:20Z",
+                    "feed": "Community Announcements"
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/news"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/reviews": {
+      "get": {
+        "summary": "Review summary",
+        "description": "Review summary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "english"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review summary",
+            "content": {
+              "application/json": {
+                "example": {
+                  "recent": {
+                    "desc": "Very Positive",
+                    "total": 9845359,
+                    "positive": 8456710,
+                    "negative": 1388649
+                  },
+                  "language": {
+                    "desc": "Very Positive",
+                    "total": 2610407,
+                    "positive": 2245824,
+                    "negative": 364583
+                  },
+                  "languageCode": "english",
+                  "languageLabel": "English reviews"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/reviews?lang=english"
+        ]
+      }
+    },
+    "/api/v1/apps/{id}/regions": {
+      "get": {
+        "summary": "Region-locked SKUs",
+        "description": "Region-locked SKUs\nRegion-locked SKU flags LudoDB has sampled.\nWhen the server is busy, this can return 202 with a ticket instead of the body. Poll GET /api/v1/coalesce/{ticket} until it returns the normal body.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Region-locked SKUs",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "cc": "us",
+                    "available": true,
+                    "reason": ""
+                  }
+                ]
+              }
+            }
+          },
+          "202": {
+            "description": "The server is busy. Poll the ticket.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0",
+                  "poll": "/api/v1/coalesce/a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/apps/{id}/regions"
+        ]
+      }
+    },
+    "/api/v1/export/apps.csv": {
+      "get": {
+        "summary": "CSV dump",
+        "description": "CSV dump\ntext/csv snapshot, refreshed about every five minutes. Not JSON.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "CSV dump",
+            "content": {
+              "text/csv": {
+                "example": "appid,name,currentPlayers,usCents\n730,Counter-Strike 2,499779,0\n"
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/export/apps.csv"
+        ]
+      }
+    },
+    "/api/v1/export/studios.csv": {
+      "get": {
+        "summary": "Studio names and title counts",
+        "description": "Studio names and title counts\ntext/csv snapshot, refreshed about every five minutes. Not JSON.\ntext/csv of studio and title counts.\nname column is the value for /studio?name=.\ntitles is the recorded count of titles released under that developer or publisher.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Studio names and title counts",
+            "content": {
+              "text/csv": {
+                "example": "name,titles\nValve,42\n"
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/export/studios.csv"
+        ]
+      }
+    },
+    "/api/v1/coalesce/{ticket}": {
+      "get": {
+        "summary": "Poll a busy-request ticket",
+        "description": "Poll a busy-request ticket\n202 while the work is still running. Body is status pending and the ticket.\nWhen ready, the original status and the original body the leader stored. No second request.\nThe ready body is whatever the original endpoint returned. The ready sample is one example.\n404 when the ticket is missing or expired.",
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Poll a busy-request ticket",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "pending",
+                  "ticket": "a1b2c3d4e5f6g7h8i9j0"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/coalesce/{ticket}"
+        ]
+      }
+    },
+    "/api/v1/integrity/apps/{id}": {
+      "get": {
+        "summary": "Fingerprints for one title in a time range (at most 7 days)",
+        "description": "Fingerprints for one title in a time range (at most 7 days)\nWindow is at most 7 days. Omit both for the last 7 days. A wider range is rejected.\nfrom and to are inclusive. A day for from starts at 00:00:00Z. A day for to ends at 23:59:59Z. If from is after to, the ends swap.\nfingerprint is SHA-256 hex of the UTF-8 string appid:players:epochSecond. 64 hex characters.\nA row stored before the inputs were kept still has at and note. appid, players, and epochSecond come from the player sample.\nNo player sample in the window is an empty list. One row per sample, oldest first. A sample stored when it was written fills at and note. An older point that was never stored stays blank.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fingerprints for one title in a time range (at most 7 days)",
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "fingerprint": "1c4d1f1226599271537c08d01d374751efeef0e2cccc114299f6e9a623b64c5d",
+                    "appid": 730,
+                    "players": 547351,
+                    "epochSecond": 1788660090,
+                    "at": "",
+                    "note": ""
+                  }
+                ]
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/apps/{id}?from=&to="
+        ]
+      }
+    },
+    "/api/v1/integrity/apps/{id}/players/{players}": {
+      "get": {
+        "summary": "Fingerprints for one player count",
+        "description": "Fingerprints for one player count\nNewest first. At most 100. One count can match more than one second.\nplayers is a whole number from 0 up. Anything else is rejected.\nThe count is the number that was sampled. 547351 matches only rows whose stored count is 547351. The 6 Sep row stored the hash before that column, so this count is empty.\nRows with null players are left out.\nNo player sample in the window is an empty list. One row per sample, oldest first. A sample stored when it was written fills at and note. An older point that was never stored stays blank.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "players",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fingerprints for one player count",
+            "content": {
+              "application/json": {
+                "example": []
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/apps/{id}/players/{players}"
+        ]
+      }
+    },
+    "/api/v1/integrity/verify": {
+      "post": {
+        "summary": "Check fingerprints or player samples",
+        "description": "Check fingerprints or player samples\nA string is a fingerprint. An object is the app id, the player count, and the unix second.\nPOST JSON. A browser sends GET, and this path rejects GET.\nvalid is true only when that hash is stored. A miss is valid false and the fingerprint only. At most 100.\nA hash stored before the inputs were kept is still valid. appid, players, and epochSecond come back null.\nWhen valid is true, at is when that sample was stored.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Check fingerprints or player samples",
+            "content": {
+              "application/json": {
+                "example": {
+                  "results": [
+                    {
+                      "valid": true,
+                      "fingerprint": "1c4d1f1226599271537c08d01d374751efeef0e2cccc114299f6e9a623b64c5d",
+                      "appid": 730,
+                      "players": 547351,
+                      "epochSecond": 1788660090,
+                      "at": "2026-09-06T02:01:30.921749Z",
+                      "note": "append-only snapshot for 730"
+                    },
+                    {
+                      "valid": true,
+                      "fingerprint": "1c4d1f1226599271537c08d01d374751efeef0e2cccc114299f6e9a623b64c5d",
+                      "appid": null,
+                      "players": null,
+                      "epochSecond": null,
+                      "at": "2026-09-06T02:01:30.921749Z",
+                      "note": "append-only snapshot for 730"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/verify"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "items": [
+                  {
+                    "appid": 730,
+                    "players": 547351,
+                    "epochSecond": 1788660090
+                  },
+                  "1c4d1f1226599271537c08d01d374751efeef0e2cccc114299f6e9a623b64c5d"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrity/builds/verify": {
+      "post": {
+        "summary": "Check build fingerprints",
+        "description": "Check build fingerprints\nA string is a fingerprint. An object is the stored build fields. At most 100.\nvalid is true only when that hash is stored. A miss is valid false and the fingerprint only.\nPOST JSON. A browser sends GET, and this path rejects GET.\nThis is not the player-sample verify call. Player counts are not accepted here.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Check build fingerprints",
+            "content": {
+              "application/json": {
+                "example": {
+                  "results": [
+                    {
+                      "valid": true,
+                      "fingerprint": "f13e80c9db67766443842cbdebd058d507558e97d915bcdb59d0f0cee16e5e8b",
+                      "appid": 730,
+                      "depot": 0,
+                      "branch": "public",
+                      "buildId": 20458890,
+                      "manifest": "",
+                      "epochSecond": 1787614760,
+                      "at": "2026-08-24T23:39:20Z",
+                      "note": "append-only build for 730"
+                    },
+                    {
+                      "valid": false,
+                      "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/builds/verify"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "items": [
+                  {
+                    "appid": 730,
+                    "depot": 0,
+                    "branch": "public",
+                    "buildId": 20458890,
+                    "manifest": "",
+                    "epochSecond": 1787614760
+                  },
+                  "0000000000000000000000000000000000000000000000000000000000000000"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrity/apps/{id}/fingerprints.csv": {
+      "get": {
+        "summary": "Fingerprints for the player series this API returns",
+        "description": "Fingerprints for the player series this API returns\ntext/csv snapshot, refreshed about every five minutes. Not JSON.\nNot the full history. One row per point the player series would return right now.\nat and note are filled only when that fingerprint is stored. Otherwise those cells are empty.\nThe file name is fingerprints-{appid}-{UTC timestamp}.csv.\nRecompute SHA-256 of appid:players:epochSecond. The function is the first row in this section, in Java, TypeScript, and Python.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Same window as the player series, at most 7 days.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Pair it with from.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fingerprints for the player series this API returns",
+            "content": {
+              "text/csv": {
+                "example": "fingerprint,appid,players,epochSecond,at,note\n1c4d1f1226599271537c08d01d374751efeef0e2cccc114299f6e9a623b64c5d,730,547351,1788660090,2026-09-06T02:01:30.921749Z,append-only snapshot for 730\n"
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/apps/{id}/fingerprints.csv"
+        ]
+      }
+    },
+    "/api/v1/integrity/apps/{id}/build-fingerprints.csv": {
+      "get": {
+        "summary": "Fingerprints for the build history this API returns",
+        "description": "Fingerprints for the build history this API returns\ntext/csv snapshot, refreshed about every five minutes. Not JSON.\nSame rows as GET /api/v1/apps/{id}/builds for that window, including the fingerprint.\nThe file name is build-fingerprints-{appid}.csv.\nRecompute SHA-256 of appid:depot:branch:buildId:manifest:epochSecond. The function is published on this page in Java, TypeScript, and Python.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Inclusive unix second or YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Optional. Inclusive unix second or YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fingerprints for the build history this API returns",
+            "content": {
+              "text/csv": {
+                "example": "fingerprint,appid,depot,branch,buildId,manifest,epochSecond\nf13e80c9db67766443842cbdebd058d507558e97d915bcdb59d0f0cee16e5e8b,730,0,\"public\",20458890,\"\",1787614760\n"
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit. Further requests are refused for 10 seconds."
+          }
+        },
+        "x-ludodb-registry": [
+          "/api/v1/integrity/apps/{id}/build-fingerprints.csv"
+        ]
+      }
+    }
+  }
+}

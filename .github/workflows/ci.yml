@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  BUILD_VERSION: ${{ github.run_number }}
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: mkdir -p artifact && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ludodb-sdk-typescript-${{ github.run_number }}
+          path: typescript/artifact/*.tgz
+
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" build
+      - run: ruff check src tests
+      - run: pytest
+      - run: python ../scripts/apply_version.py
+      - run: python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ludodb-sdk-python-${{ github.run_number }}
+          path: python/dist/*
+
+  java:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: mvn -B spotless:check verify
+      - run: python3 ../scripts/apply_version.py
+      - run: rm -f target/*.jar && mvn -B -DskipTests package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ludodb-sdk-java-${{ github.run_number }}
+          path: java/target/ludodb-sdk-*.jar
+          if-no-files-found: error
+
+  csharp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet restore csharp/LudoDb.Sdk.sln
+      - run: dotnet format csharp/LudoDb.Sdk.sln --verify-no-changes --no-restore
+      - run: dotnet test csharp/LudoDb.Sdk.sln --configuration Release
+      - run: python3 scripts/apply_version.py
+      - run: dotnet pack csharp/src/LudoDb.Sdk/LudoDb.Sdk.csproj --configuration Release --output csharp/artifact
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ludodb-sdk-csharp-${{ github.run_number }}
+          path: csharp/artifact/*.nupkg
