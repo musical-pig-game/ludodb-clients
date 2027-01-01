@@ -2,12 +2,47 @@
 # Clone the Java client, compile it, and read health plus app 730.
 set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
-if ! command -v git >/dev/null || ! command -v java >/dev/null || ! command -v javac >/dev/null || ! command -v mvn >/dev/null; then
-  echo "Need git, Java 17+, and Maven." >&2
+work=""
+finish() {
+  status=$?
+  trap - EXIT
+  if [ -n "$work" ] && [ -d "$work" ]; then
+    rm -rf "$work"
+  fi
+  if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+    cd "${HOME:-/}" 2>/dev/null || cd /
+    if [ "$status" -eq 0 ]; then
+      echo "Example finished." >/dev/tty
+    else
+      echo "Example stopped (${status})." >/dev/tty
+    fi
+    exec "${SHELL:-/bin/bash}" -i </dev/tty >/dev/tty 2>&1
+  fi
+  exit "$status"
+}
+trap finish EXIT
+if ! command -v git >/dev/null || ! command -v mvn >/dev/null; then
+  echo "Need git, a JDK 17+, and Maven." >&2
+  exit 1
+fi
+if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+  java_bin="${JAVA_HOME}/bin/java"
+else
+  java_bin=$(command -v java || true)
+fi
+real_java=$(readlink -f "${java_bin:-}")
+javac_bin="$(dirname "$real_java")/javac"
+if [ ! -x "$real_java" ] || [ ! -x "$javac_bin" ]; then
+  echo "Need a JDK 17+. javac is missing next to ${real_java:-java}." >&2
+  exit 1
+fi
+ver=$("$javac_bin" -version 2>&1)
+major=$(printf '%s\n' "$ver" | sed -n 's/.* 1\.\([0-9][0-9]*\)\..*/\1/p; s/.* \([0-9][0-9]*\)\..*/\1/p' | head -1)
+if [ -z "${major}" ] || [ "$major" -lt 17 ]; then
+  echo "Need Java 17+. ${javac_bin} is: ${ver}" >&2
   exit 1
 fi
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 git clone --depth 1 https://github.com/musical-pig-game/ludodb-clients.git "$work/repo"
 mvn -f "$work/repo/java/pom.xml" -DskipTests -q package dependency:build-classpath \
   -DincludeScope=runtime -Dmdep.outputFile="$work/cp.txt" -Dmaven.repo.local="$work/m2"
@@ -26,5 +61,5 @@ public class Run {
   }
 }
 EOF
-javac --release 17 -d "$work/classes" -cp "$sdk_jar:$(cat "$work/cp.txt")" "$work/src/Run.java"
-java -cp "$work/classes:$sdk_jar:$(cat "$work/cp.txt")" Run
+"$javac_bin" --release 17 -d "$work/classes" -cp "$sdk_jar:$(cat "$work/cp.txt")" "$work/src/Run.java"
+"$real_java" -cp "$work/classes:$sdk_jar:$(cat "$work/cp.txt")" Run
