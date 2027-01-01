@@ -1,10 +1,6 @@
 # LudoDB API clients
 
-Clients for the public [LudoDB API](https://www.ludodb.com/api) at `https://api.ludodb.com`. No API key.
-
-LudoDB is an independent data catalog. It is not affiliated with, sponsored by, or endorsed by Valve Corporation, or any game developer, publisher, or rightsholder. Operator: Musical Pig LLC.
-
-The server allows 120 requests a minute per IP, at most 20 of those in any 10 seconds, and 120 distinct titles an hour. HTTP 429 refuses further requests for 10 seconds. JSON responses are a 30-second cache. CSV routes are a 5-minute snapshot.
+Clients for the public [LudoDB API](https://www.ludodb.com/api) at `https://api.ludodb.com` (no API key), operated by Musical Pig LLC and not affiliated with Valve Corporation. The server allows 120 requests a minute, 20 in any 10 seconds, and 120 distinct titles an hour; HTTP 429 pauses 10 seconds, JSON is cached 30 seconds, and CSV is a 5-minute snapshot.
 
 ## Contents
 
@@ -38,7 +34,7 @@ The server allows 120 requests a minute per IP, at most 20 of those in any 10 se
 
 ## Setup
 
-One folder per language. Each folder's README is what npm, PyPI, Maven, and NuGet show.
+One folder per language, and that folder's README is what the registry shows. Share one client so the gate and the latest ticket stay on that instance.
 
 | Folder | Package | Runtime |
 | --- | --- | --- |
@@ -47,13 +43,9 @@ One folder per language. Each folder's README is what npm, PyPI, Maven, and NuGe
 | [java](java) | `com.ludodb:ludodb-sdk` | Java 17+ |
 | [csharp](csharp) | `LudoDb.Sdk` | .NET 8 |
 
-Steps for each language are in that language's section below. Share one client. The gate and the latest ticket live on that instance, not on the process.
-
 ## Rate limits
 
-The gate is off until you turn it on. Off means the call is sent immediately. The server can still answer 429.
-
-Turn it on with the one-liner for your language (`rateLimit: true`, `rate_limit=True`, `RateLimit.paced()`, `RateLimit.Paced()`). That uses the published budget and waits until the call fits:
+The gate is off until you opt in with `rateLimit: true`, `rate_limit=True`, `RateLimit.paced()`, or `RateLimit.Paced()`. `OnLimit.Throw` sends nothing, a repeated title id is not a new title, and HTTP 429 is not retried.
 
 | Window | Default | `0` means |
 | --- | --- | --- |
@@ -62,40 +54,55 @@ Turn it on with the one-liner for your language (`rateLimit: true`, `rate_limit=
 | Distinct title ids in a rolling hour | 120 | window off |
 | Pause after HTTP 429 | 10 seconds | no extra pause |
 
-A repeat of a title id does not count as a new title. One call that names more new title ids than the cap throws before anything is sent. You cannot wait that out.
-
-`onLimit` is `OnLimit.Wait` (sleep, then send) or `OnLimit.Throw` (raise a rate-limit error and send nothing). The same pair is `OnLimit.WAIT` / `OnLimit.THROW` in Python. Every number is an integer from 0 to 1,000,000. Lookback, horizon, tag scope, tag kind, store region, and review language are members too (`Lookback.Days90`, `Horizon.Days7`, `TagScope.Catalog`, `TagKind.User`, `Country.US`, `Language.EN`), not raw strings. `Language.EN` is English. The short code is `en`. The reviews query sends `english`, because `lang=en` is not a filter on this API. Dates, title ids, and search text stay plain values.
-
-HTTP 429 still throws. The client does not retry that call. If the gate is on and the cooldown is above 0, the next call waits or throws for the remaining cooldown.
-
-`rateLimitStatus()` (and the snake, camel, or Pascal name in the other languages) reports how full the windows are: enabled, requests in the last minute, requests in the last 10 seconds, distinct titles in the last hour, cooldown remaining in milliseconds, and the configured caps.
+```ts
+const db = new LudoDb({ rateLimit: true });
+db.rateLimitStatus().cooldownRemainingMs;
+```
 
 ## Countries and languages
 
-Store region and review language are members. Do not pass `"us"` or `"en"`.
+Pass members, not raw codes. `Country.US` is sent as `us`, review `Language.EN` is sent as `english` (`en` does not filter), and `Language.UK` is Ukrainian.
 
-`Country` is every ISO 3166-1 alpha-2 code, plus `EU` (euro prices, which the API documents) and `XK` (Kosovo). The query value is lowercase: `Country.US` is sent as `us`. `Country.GB` is the United Kingdom. There is no `UK` country code.
+```ts
+await db.app(730, { cc: Country.US });
+await db.reviews(730, { lang: Language.EN });
+Country.fromWire("us");
+Language.fromWire("en");
+```
 
-`Language` is every language the reviews endpoint filters. `Language.EN` is English. Its short code is `en`. The query value is `english`. Sending `lang=en` does not filter: the server answers with all reviews. `Language.UK` is Ukrainian (`uk` / `ukrainian`), not British English. Simplified Chinese is `Language.ZH_CN` (`zh-CN`, sent as `schinese`). Brazilian Portuguese is `Language.PT_BR` (`pt-BR`, sent as `brazilian`).
+```python
+db.app(730, cc=Country.US)
+Country.from_wire("us")
+Language.from_wire("en")
+```
 
-A code you read back from a response is still a string. `Country.fromWire("us")` and `Language.fromWire("en")` turn it into the member. Unknown codes are empty.
+```java
+db.app(730L, Country.US);
+Country.fromWire("us");
+Language.fromWire("en");
+```
+
+```csharp
+db.App(730, Country.US);
+CountryWire.FromWire("us");
+LanguageWire.FromWire("en");
+```
 
 ## Studios
 
-Common developer and publisher names are string fields, not a closed enum. The value is the exact catalog token. A substring does not match.
+`Studios.MusicalPig` (TypeScript and C#) and `Studios.MUSICAL_PIG` (Java and Python) are the exact token `Musical Pig`, not a substring. The name is listed for the 2027 release and may be missing until the game ships.
 
-`Studios.MusicalPig` (C# and TypeScript), `Studios.MUSICAL_PIG` (Java and Python) is `Musical Pig`. That name is included for the 2027 release. It may not be in the catalog until the game ships.
+```ts
+await db.studio({ name: Studios.MusicalPig, cc: Country.US });
+```
 
-The same class holds the names people filter on often: `Valve`, `Ubisoft`, `Electronic Arts`, `CAPCOM`, `SEGA`, `Larian Studios`, `CD PROJEKT RED`, and the rest of the fields in that file. Any other name from `GET /api/v1/export/studios.csv` is still a plain string.
+```java
+db.studio(Studios.MUSICAL_PIG, Country.US);
+```
 
 ## Tickets
 
-A busy GET can return HTTP 202 with a ticket. You do not have to read that response.
-
-- Leave follow off (the default). The call throws a busy error. `ticketStatus()` is `open`, with the ticket id and the poll path. Call `coalesce(ticket)` when you want to poll once yourself.
-- Turn follow on. The client polls its own base URL until the body is ready, or until it runs out of attempts (default 8, every 250 ms). The method then returns the body. The ticket never shows up in the return value.
-
-`ticketStatus()` is the latest call on this client. A new call clears the previous ticket. Fields:
+A busy GET returns HTTP 202. Leave follow off and catch the busy error, or turn follow on (8 tries, every 250 ms) and the method returns the body.
 
 | Field | Meaning |
 | --- | --- |
@@ -107,29 +114,31 @@ A busy GET can return HTTP 202 with a ticket. You do not have to read that respo
 | `polls` | How many times this ticket has been polled |
 | `state` | `TicketState.Idle`, `Waiting`, `Ready`, or `Open` |
 
-`TicketState.Idle` means the latest call was not ticketed. `Waiting` means the client is polling (read it from another task while the call is in flight). `Ready` means the body arrived. `Open` means the ticket is yours to poll, or the poll stopped.
-
-An invalid ticket id is not recorded.
+```ts
+const status = db.ticketStatus();
+status.ticket;
+status.state; // Idle, Waiting, Ready, or Open
+```
 
 ## TypeScript setup
 
-1. Node 20 or newer. The package is ESM.
-2. From this repo, in `typescript`: `npm ci`, then `npm test`, then `npm run build`.
-3. In your app, `npm install /path/to/ludodb-clients/typescript`. After you publish the package, `npm install ludodb-sdk`.
-4. Import `LudoDb` from `ludodb-sdk`.
+Node 20+, ESM: `npm install ludodb-sdk`, or `npm install` the `typescript` folder. Share one client.
 
 ```ts
-import { BuildSample, Country, Horizon, Language, Lookback, LudoDb, OnLimit, PlayerSample, Studios, TagKind, TagScope } from "ludodb-sdk";
+import { Country, LudoDb, OnLimit, Studios, playerFingerprint } from "ludodb-sdk";
 
-const db = new LudoDb({ followCoalesce: true, rateLimit: true });
+const db = new LudoDb({
+  followCoalesce: true,
+  rateLimit: true,
+  userAgent: false, // browsers omit User-Agent; baseUrl defaults to the API host
+});
 const health = await db.health();
+health.sha;
 ```
-
-`baseUrl` defaults to `https://api.ludodb.com`. `userAgent: false` omits the header. Browsers omit it on their own, because they forbid setting `User-Agent`.
 
 ## TypeScript rate limit
 
-`rateLimit: true` waits inside the published limits. `false` or omitting it sends immediately.
+`rateLimit: true` waits inside the published limits, and omitting it sends immediately. `OnLimit.Throw` raises `LudoDbRateLimitError` and sends nothing.
 
 ```ts
 const db = new LudoDb({
@@ -141,45 +150,40 @@ const db = new LudoDb({
     onLimit: OnLimit.Throw,
   },
 });
-
-const budget = db.rateLimitStatus();
-// budget.enabled, budget.requestsInLastMinute, budget.cooldownRemainingMs
+db.rateLimitStatus().requestsInLastMinute;
 ```
 
-A local refusal throws `LudoDbRateLimitError` and sends nothing. A server 429 throws the same type, with the response body.
-
 ## TypeScript tickets
+
+With follow on, the call returns the body. With follow off, catch `LudoDbBusyError` and `db.coalesce(status.ticket)` polls once.
 
 ```ts
 const db = new LudoDb({ followCoalesce: true, coalesceIntervalMs: 250, coalesceAttempts: 8 });
 const card = await db.app(730, { cc: Country.US });
 const status = db.ticketStatus();
-if (status.ticketed) {
-  // status.ticket, status.poll, status.state, status.waitingMs, status.polls
-}
+status.ticket;
+status.state;
+status.waitingMs;
 ```
-
-With follow left off, catch `LudoDbBusyError`. `db.ticketStatus().state` is then `TicketState.Open`, and `db.coalesce(status.ticket)` polls once.
 
 ## TypeScript endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList` (`raw`, `items`, `get`, `size`). `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. `sha` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.sha`).
-
-`from` and `to` are a pair, at most 7 days apart. A string is `YYYY-MM-DD` (the whole UTC day) or unix seconds. A number is unix seconds. A `Date` is sent as unix seconds. Pass both or neither.
+The Returns column is the wrapper, and `sha` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.sha`). Pass both `from` and `to` or neither, at most 7 days apart.
 
 ```ts
 const health = await db.health();
 health.ok;
+health.sha;
 health.field("region");
 health.missed();
-```
 
-```ts
 const start = new Date("2026-09-01T00:00:00Z");
 const end = new Date("2026-09-07T23:59:59Z");
 const sampled = new Date("2023-11-14T22:13:20Z");
 const fp = "a".repeat(64);
+await playerFingerprint(730, 1000, Math.floor(sampled.getTime() / 1000));
 ```
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -229,7 +233,7 @@ const fp = "a".repeat(64);
 
 ## TypeScript React
 
-`react` is an optional peer. The hook does not cancel the HTTP call. It ignores the result after unmount.
+Pass a stable `load` to `useLudoQuery` (`react` is an optional peer). The hook does not cancel the HTTP call, and it ignores the result after unmount.
 
 ```tsx
 import { useCallback } from "react";
@@ -249,20 +253,19 @@ export function Health() {
 
 ## Python setup
 
-1. Python 3.10 or newer.
-2. From this repo: `pip install -e "./python[dev]"`. After you publish, `pip install ludodb-sdk`. The import stays `from ludodb import ...`.
-3. `from ludodb import BuildSample, Country, Horizon, Language, Lookback, LudoDb, OnLimit, PlayerSample, Studios, TagKind, TagScope`.
+Python 3.10+. `pip install ludodb-sdk` (the import stays `ludodb`), or `pip install -e "./python[dev]"` from this repo, and share one client.
 
 ```python
-from ludodb import BuildSample, Country, Horizon, Language, Lookback, LudoDb, OnLimit, PlayerSample, Studios, TagKind, TagScope
+from ludodb import LudoDb, OnLimit, Studios, player_fingerprint
 
 db = LudoDb(follow_coalesce=True, rate_limit=True)
 health = db.health()
+health.sha
 ```
 
 ## Python rate limit
 
-`rate_limit=True` waits inside the published limits. `None` and `False` send immediately. A dict overrides any number. Bool is not a number here.
+`rate_limit=True` waits inside the published limits, and `None` or `False` sends immediately. A dict overrides a number, and a bool is not a number here.
 
 ```python
 db = LudoDb(
@@ -274,41 +277,42 @@ db = LudoDb(
         "on_limit": OnLimit.THROW,
     }
 )
-budget = db.rate_limit_status()
-# budget["enabled"], budget["requests_in_last_minute"], budget["cooldown_remaining_ms"]
+db.rate_limit_status()["requests_in_last_minute"]
 ```
 
 ## Python tickets
+
+With follow on, the call returns the body. With follow off, catch `LudoDbBusyError` and `ticket_status()["state"]` is `TicketState.OPEN`.
 
 ```python
 db = LudoDb(follow_coalesce=True, coalesce_interval_s=0.25, coalesce_attempts=8)
 card = db.app(730, cc=Country.US)
 status = db.ticket_status()
-if status["ticketed"]:
-    status["ticket"], status["poll"], status["state"], status["waiting_ms"], status["polls"]
+status["ticket"]
+status["state"]
+status["waiting_ms"]
 ```
-
-With follow left off, catch `LudoDbBusyError`. `ticket_status()["state"]` is then `TicketState.OPEN`.
 
 ## Python endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. `sha` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.sha`). `from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
-
-```python
-health = db.health()
-health.ok
-health.field("region")
-health.missed()
-```
+The Returns column is the wrapper, and `sha` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.sha`). Pass both `from_` and `to` or neither (`from_` is the query `from`).
 
 ```python
 from datetime import date, datetime, timezone
+
+health = db.health()
+health.ok
+health.sha
+health.field("region")
+health.missed()
 
 start = date(2026, 9, 1)
 end = date(2026, 9, 7)
 sampled = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
 fp = "a" * 64
+player_fingerprint(730, 1000, int(sampled.timestamp()))
 ```
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -358,69 +362,61 @@ fp = "a" * 64
 
 ## Java setup
 
-1. Java 17 or newer. Jackson is a dependency of the artifact.
-2. From this repo: `mvn -f java/pom.xml -DskipTests install`.
-3. Depend on `com.ludodb:ludodb-sdk:1.0.0`.
+Java 17+. `mvn -f java/pom.xml -DskipTests install`, or depend on `com.ludodb:ludodb-sdk:1.0.0`, and share one client.
 
 ```java
-import com.ludodb.sdk.Country;
-import com.ludodb.sdk.Horizon;
-import com.ludodb.sdk.Language;
-import com.ludodb.sdk.Lookback;
+import com.ludodb.sdk.Fingerprint;
 import com.ludodb.sdk.LudoDb;
 import com.ludodb.sdk.OnLimit;
 import com.ludodb.sdk.RateLimit;
-import com.ludodb.sdk.Studios;
-import com.ludodb.sdk.TagKind;
-import com.ludodb.sdk.TagScope;
 
+// base URL, user agent, omit user agent, transport, follow, interval ms, attempts, sleeper, rate limit
 LudoDb db = new LudoDb(null, null, false, null, true, 250L, 8, null, RateLimit.paced());
-db.health();
+db.health().sha();
 ```
 
-The short form `new LudoDb(RateLimit.paced())` turns the gate on and leaves follow off. `new LudoDb()` sends immediately and does not follow tickets.
-
-Arguments of the long constructor, in order: base URL, user agent, omit user agent, transport, follow, poll interval milliseconds, poll attempts, sleeper, rate limit. Null keeps that default.
-
 ## Java rate limit
+
+`new RateLimit(true, 60, 10, 40, 10, OnLimit.THROW)` overrides the published numbers. `RateLimit.off()` sends immediately, the same as leaving the gate unset.
 
 ```java
 RateLimit tight = new RateLimit(true, 60, 10, 40, 10, OnLimit.THROW);
 LudoDb db = new LudoDb(tight);
-var budget = db.rateLimitStatus();
-// budget.enabled, budget.requestsInLastMinute, budget.cooldownRemainingMs
+db.rateLimitStatus().requestsInLastMinute;
 ```
-
-`RateLimit.off()` is the same as leaving the gate unset.
 
 ## Java tickets
 
+With follow on, the call returns the body. With follow off, catch `LudoDbBusyException`; `ticket` and `poll` are on the exception and on `ticketStatus()`.
+
 ```java
 var status = db.ticketStatus();
-if (status.ticketed) {
-  // status.ticket, status.poll, status.state, status.waitingMs, status.polls
-}
+status.ticket;
+status.state;
+status.waitingMs;
 ```
-
-With follow left off, catch `LudoDbBusyException`. `ticket` and `poll` are on the exception and on `ticketStatus()`.
 
 ## Java endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw()` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `String`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. `sha()` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.sha()`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `LocalDate` is sent as `YYYY-MM-DD` (the whole UTC day). An `Instant` or `Date` is sent as unix seconds.
+The Returns column is the wrapper, and `sha()` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.sha()`). Pass both window ends or neither (`LocalDate` is `YYYY-MM-DD`, and `Instant` or `Date` is unix seconds).
 
 ```java
+import java.time.Instant;
+import java.time.LocalDate;
+
 Health health = db.health();
-Boolean up = health.ok();
+health.ok();
+health.sha();
 health.field("region");
 health.missed();
-```
 
-```java
 LocalDate start = LocalDate.of(2026, 9, 1);
 LocalDate end = LocalDate.of(2026, 9, 7);
 Instant sampled = Instant.parse("2023-11-14T22:13:20Z");
 String fp = "a".repeat(64);
+Fingerprint.player(730L, 1000L, sampled.getEpochSecond());
 ```
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -470,9 +466,7 @@ String fp = "a".repeat(64);
 
 ## C# setup
 
-1. .NET 8.
-2. From this repo: `dotnet pack csharp/src/LudoDb.Sdk/LudoDb.Sdk.csproj -c Release`. Add the nupkg, or reference the project.
-3. `using LudoDb.Sdk`.
+.NET 8. Pack `csharp/src/LudoDb.Sdk/LudoDb.Sdk.csproj`, or reference that project, and share one client.
 
 ```csharp
 using LudoDb.Sdk;
@@ -483,9 +477,12 @@ var db = new LudoDb(new LudoDb.Options
     RateLimit = RateLimit.Paced(),
 });
 var health = db.Health();
+health.Sha;
 ```
 
 ## C# rate limit
+
+Set `Options.RateLimit` to override the published numbers. `RateLimit.Off()` sends immediately, the same as leaving it null.
 
 ```csharp
 var db = new LudoDb(new LudoDb.Options
@@ -499,41 +496,38 @@ var db = new LudoDb(new LudoDb.Options
         OnLimit = OnLimit.Throw,
     },
 });
-var budget = db.RateLimitStatus();
-// budget.Enabled, budget.RequestsInLastMinute, budget.CooldownRemainingMs
+db.RateLimitStatus().RequestsInLastMinute;
 ```
-
-`RateLimit.Off()` sends immediately. Leaving `Options.RateLimit` null does the same.
 
 ## C# tickets
 
+With follow on, the call returns the body. With follow off, catch `LudoDbBusyException`; the ticket is on the exception and on `TicketStatus()`.
+
 ```csharp
 var status = db.TicketStatus();
-if (status.Ticketed)
-{
-    // status.Ticket, status.Poll, status.State, status.WaitingMs, status.Polls
-}
+status.Ticket;
+status.State;
+status.WaitingMs;
 ```
-
-With follow left off, catch `LudoDbBusyException`. The ticket is on the exception and on `TicketStatus()`.
 
 ## C# endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank` (C# cannot name that member `Rank` on a type named `Rank`). The field is still `Rank`. The Returns column names that wrapper. `Sha` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.Sha`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+The Returns column is the wrapper (`Rank` returns `AppRank`), and `Sha` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.Sha`). Pass both window ends or neither (`DateOnly` is `YYYY-MM-DD`, and `DateTime` is unix seconds with `Unspecified` treated as UTC).
 
 ```csharp
 var health = db.Health();
-bool? up = health.Ok;
+health.Ok;
+health.Sha;
 health.Field("region");
 health.Missed();
-```
 
-```csharp
 var start = new DateOnly(2026, 9, 1);
 var end = new DateOnly(2026, 9, 7);
 var sampled = DateTimeOffset.Parse("2023-11-14T22:13:20Z");
 var fp = new string('a', 64);
+Fingerprint.Player(730, 1000, sampled.ToUnixTimeSeconds());
 ```
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -583,16 +577,13 @@ var fp = new string('a', 64);
 
 ## Contract
 
-[openapi.json](openapi.json) is the catalog of operations. Each library's tests load that file and call every operation with the published example, so a path without a method fails the build. Tests use a fake transport or a local server. They do not call `https://api.ludodb.com`.
-
-Coverage is 100% (line and branch; Java also checks instruction, method, and class; C# also checks method).
-
-Lint is the usual tool for each language, not a custom ruleset: ESLint flat config (`eslint:recommended` and `typescript-eslint` recommended) plus Prettier, Ruff (`E`, `F`, `I`, `UP`), Spotless with google-java-format, and `dotnet format` with EditorConfig.
+[openapi.json](openapi.json) lists the operations, and each library's tests call every one with the published example without hitting `https://api.ludodb.com`. Coverage is 100% line and branch, and lint is ESLint plus Prettier, Ruff, Spotless, and `dotnet format`.
 
 ## Version
 
-[VERSION](VERSION) is `1.0.0`. Tests run against that source. CI then sets `BUILD_VERSION` to the GitHub run number and packs `1.0.<run>` artifacts. [.github/workflows/ci.yml](.github/workflows/ci.yml) lints, tests, and uploads one artifact per language.
+[VERSION](VERSION) is `1.0.0`, which is what the tests run. CI sets `BUILD_VERSION` to the GitHub run number and packs `1.0.<run>` artifacts.
 
 ## License
 
-Copyright 2027 Musical Pig LLC. The clients are released under the [Apache License, Version 2.0](LICENSE). Each source file carries that copyright, the Apache boilerplate, and `SPDX-License-Identifier: Apache-2.0`. [NOTICE](NOTICE) names the copyright holder. The same files are packed with the npm, PyPI, Maven, and NuGet artifacts.
+Copyright 2027 Musical Pig LLC, under the [Apache License, Version 2.0](LICENSE). Each source file carries that copyright and `SPDX-License-Identifier: Apache-2.0`, and [NOTICE](NOTICE) is packed with the npm, PyPI, Maven, and NuGet artifacts.
+

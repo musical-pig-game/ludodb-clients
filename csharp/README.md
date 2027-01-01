@@ -1,10 +1,6 @@
 # LudoDb.Sdk
 
-C# client for the [LudoDB public API](https://www.ludodb.com/api). .NET 8.
-
-LudoDB is an independent data catalog. It is not affiliated with, sponsored by, or endorsed by Valve Corporation, or any game developer, publisher, or rightsholder. Operator: Musical Pig LLC.
-
-Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CSV is a 5-minute snapshot.
+C# client for the [LudoDB public API](https://www.ludodb.com/api) (.NET 8), operated by Musical Pig LLC and not affiliated with Valve Corporation. Host is `https://api.ludodb.com` with no API key; JSON is a 30-second cache and CSV is a 5-minute snapshot.
 
 ## Contents
 
@@ -20,11 +16,7 @@ Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CS
 
 ## Setup
 
-1. .NET 8.
-2. Add the `LudoDb.Sdk` package, or reference `csharp/src/LudoDb.Sdk/LudoDb.Sdk.csproj`.
-3. `using LudoDb.Sdk`.
-
-Share one client. The gate and the latest ticket live on that instance.
+Add the `LudoDb.Sdk` package, or reference `src/LudoDb.Sdk/LudoDb.Sdk.csproj`. Share one client so the gate and the latest ticket stay on that instance.
 
 ```csharp
 using LudoDb.Sdk;
@@ -33,90 +25,103 @@ var db = new LudoDb(new LudoDb.Options
 {
     FollowCoalesce = true,
     RateLimit = RateLimit.Paced(),
+    OmitUserAgent = true, // BaseUrl defaults to the API host
 });
 var health = db.Health();
+health.Ok;
+health.Sha;
 ```
 
-`BaseUrl` defaults to `https://api.ludodb.com`. `OmitUserAgent` drops the header. `UserAgent` replaces the default.
 
 ## Rate limits
 
-The gate is off until you set `Options.RateLimit`. Off sends immediately. The server can still answer 429.
-
-`RateLimit.Paced()` waits inside the published budget: 120 requests a minute, 20 of those in any 10 seconds, 120 distinct titles an hour, and 10 seconds after HTTP 429. `RateLimit.Off()` sends immediately. Set the fields to override a number. `0` turns that window off. Values are integers from 0 to 1,000,000.
+`RateLimit.Paced()` waits inside 120 requests a minute, 20 in any 10 seconds, 120 distinct titles an hour, and 10 seconds after HTTP 429. Leave `RateLimit` null to send immediately.
 
 ```csharp
 var db = new LudoDb(new LudoDb.Options
 {
     RateLimit = new RateLimit
     {
-        RequestsPerMinute = 60,
+        RequestsPerMinute = 60, // 0 turns this window off
         BurstPer10Seconds = 10,
-        DistinctTitlesPerHour = 40,
+        DistinctTitlesPerHour = 40, // a repeat title id is not a new title
         CooldownSeconds = 10,
-        OnLimit = OnLimit.Throw,
+        OnLimit = OnLimit.Throw, // Wait sleeps; Throw raises LudoDbRateLimitException
     },
 });
-var budget = db.RateLimitStatus();
-// budget.Enabled, budget.RequestsInLastMinute, budget.RequestsInLast10Seconds
-// budget.DistinctTitlesInLastHour, budget.CooldownRemainingMs
+db.RateLimitStatus().RequestsInLastMinute;
+db.RateLimitStatus().CooldownRemainingMs;
+// A call over the title cap throws before it is sent. HTTP 429 is not retried.
 ```
 
-`OnLimit.Wait` sleeps until the call fits. `OnLimit.Throw` throws `LudoDbRateLimitException` and sends nothing. A repeat title id is not a new title. One call that names more new title ids than the cap throws before it is sent.
-
-HTTP 429 still throws `LudoDbRateLimitException`. This client does not retry that call. If the gate is on, the next call waits or throws for the remaining cooldown.
 
 ## Countries and languages
 
-`Country.US` is the United States and is sent as `us`. `Country` is every ISO 3166-1 alpha-2 code, plus `EU` (euro prices) and `XK` (Kosovo). `Country.GB` is the United Kingdom.
+Pass members, not raw codes. `Country.US` is sent as `us`, and reviews send `Language.EN` as `english` because `lang=en` does not filter.
 
-`Language.EN` is English. The short code is `en`. The reviews query sends `english`. `lang=en` is not a filter. `Language.UK` is Ukrainian. `Language.ZH_CN` is Simplified Chinese (`schinese`). `Language.PT_BR` is Brazilian Portuguese (`brazilian`).
+```csharp
+db.App(730, Country.US);
+db.Reviews(730, Language.EN);
+CountryWire.FromWire("us"); // null when the code is unknown
+LanguageWire.FromWire("en");
+// Language.UK is Ukrainian. Language.ZH_CN is schinese. Language.PT_BR is brazilian.
+// Country.GB is the United Kingdom. Country.EU is euro prices. Country.XK is Kosovo.
+```
 
-`CountryWire.FromWire("us")` and `LanguageWire.FromWire("en")` turn a response code into the member. Unknown codes are null.
 
 ## Studios
 
-Common developer and publisher names are string fields on `Studios`, not a closed enum. The value is the exact catalog token. A substring does not match.
+`Studios.MusicalPig` is the exact token `Musical Pig`, not a substring, and it may be missing until the 2027 release ships. Any other name from the studios CSV is still a plain string.
 
-`Studios.MusicalPig` is `Musical Pig`. That name is included for the 2027 release. It may not be in the catalog until the game ships.
+```csharp
+db.Studio(Studios.MusicalPig, Country.US);
+db.Studio(Studios.Valve, null);
+db.ExportStudiosCsv();
+```
 
-The same class holds the names people filter on often: `Studios.Valve`, `Studios.Ubisoft`, `Studios.ElectronicArts`, `Studios.Capcom`, `Studios.Sega`, `Studios.Larian`, `Studios.CdProjektRed`, and the rest of the fields in [Studios.cs](src/LudoDb.Sdk/Studios.cs). Any other name from `GET /api/v1/export/studios.csv` is still a plain string.
 
 ## Tickets
 
-A busy GET can return HTTP 202. You do not have to handle that response.
-
-- `FollowCoalesce` left false: the call throws `LudoDbBusyException`. `TicketStatus().State` is `TicketState.Open`. `Coalesce(ticket)` polls once. The exception also carries `Ticket` and `Poll`.
-- `FollowCoalesce = true`: the client polls its own base URL until the body is ready, or until it runs out of attempts (default 8, every 250 ms). The method returns the body.
+A busy GET returns HTTP 202: catch `LudoDbBusyException` and call `Coalesce(ticket)` once, or set `FollowCoalesce = true` (8 tries, every 250 ms) and the method returns the body. `TicketStatus()` is the latest call on this client, and a new call clears it.
 
 ```csharp
 var status = db.TicketStatus();
-if (status.Ticketed)
-{
-    // status.Ticket, status.Poll, status.Operation, status.State, status.WaitingMs, status.Polls
-}
+status.Ticket;
+status.Poll;
+status.State; // Idle, Waiting, Ready, or Open
+status.WaitingMs;
+status.Polls;
 ```
 
-`State` is `TicketState.Idle`, `TicketState.Waiting` (read it from another thread while the call is in flight), `TicketState.Ready`, or `TicketState.Open`. A new call clears the previous ticket. `WaitingMs` is the time so far while `Waiting`.
 
 ## Endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList<T>`. `Raw` is the JSON the server sent. `Field(name)` reads any key, including one that page does not name. `Missed()` is those extra keys. A missing or wrong-typed field is null, or an empty list. CSV methods return `string`. `Studio` returns `LudoDb.StudioResult` (`Apps`, `Total`). The rank call returns `AppRank`, because C# will not put a member named `Rank` on a type named `Rank`. The field is still `Rank`. The Returns column names that wrapper. `Sha` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.Sha`). Pass both window ends or neither. A string is `YYYY-MM-DD` or unix seconds. An `int` or `long` is unix seconds. A `DateOnly` is sent as `YYYY-MM-DD` (the whole UTC day). A `DateTime` or `DateTimeOffset` is sent as unix seconds. `DateTimeKind.Unspecified` is treated as UTC.
+The Returns column is the wrapper (`Rank` returns `AppRank`), and `Sha` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.Sha`). Pass both window ends or neither (`DateOnly` is `YYYY-MM-DD`, and `DateTime` is unix seconds with `Unspecified` treated as UTC).
 
 ```csharp
-Health health = db.Health();
-bool? up = health.Ok;
+var health = db.Health();
+health.Ok;
+health.Sha;
 health.Field("region");
 health.Missed();
-string? name = db.Pulse().MostPlayed[0].Name;
-```
 
-```csharp
+var studio = db.Studio(Studios.MusicalPig, Country.US);
+studio.Total;
+studio.Sha;
+
 var start = new DateOnly(2026, 9, 1);
 var end = new DateOnly(2026, 9, 7);
 var sampled = DateTimeOffset.Parse("2023-11-14T22:13:20Z");
 var fp = new string('a', 64);
+Fingerprint.Player(730, 1000, sampled.ToUnixTimeSeconds());
+var csv = db.ExportAppsCsv();
+db.Sha;
+// AppsPlayers: 1 to 20 ids. Verify: 1 to 100 samples.
+// Fingerprint is 64 hex. Of() takes the stored fields, not a dictionary.
+// Fingerprint.Build recomputes the build SHA-256 the same way.
 ```
+
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -164,10 +169,9 @@ var fp = new string('a', 64);
 | `FingerprintsCsv` | `string` | `db.FingerprintsCsv(730, start, end)` |
 | `BuildFingerprintsCsv` | `string` | `db.BuildFingerprintsCsv(730, start, end)` |
 
-`days` is a `Lookback` (`Lookback.Days90`). `horizon` is a `Horizon` (`Horizon.Days7`). `AppsPlayers` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `Fingerprint` takes the hash. `Of` also accepts `DateTime` or `DateTimeOffset`. Do not build a dictionary.
 
-`Fingerprint.Player` and `Fingerprint.Build` recompute the SHA-256 values documented on the API page. Every public method has an XML example for IntelliSense.
 
 ## License
 
-Copyright 2027 Musical Pig LLC. Released under the [Apache License, Version 2.0](LICENSE). Source files carry that copyright and `SPDX-License-Identifier: Apache-2.0`. [NOTICE](NOTICE) names the copyright holder. The assembly copyright is the same line.
+Copyright 2027 Musical Pig LLC, released under the [Apache License, Version 2.0](LICENSE). Source files carry that copyright and `SPDX-License-Identifier: Apache-2.0`, and [NOTICE](NOTICE) names the holder.
+

@@ -1,10 +1,6 @@
 # ludodb-sdk
 
-Python client for the [LudoDB public API](https://www.ludodb.com/api). Python 3.10+.
-
-LudoDB is an independent data catalog. It is not affiliated with, sponsored by, or endorsed by Valve Corporation, or any game developer, publisher, or rightsholder. Operator: Musical Pig LLC.
-
-Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CSV is a 5-minute snapshot.
+Python client for the [LudoDB public API](https://www.ludodb.com/api) (Python 3.10+), operated by Musical Pig LLC and not affiliated with Valve Corporation. Host is `https://api.ludodb.com` with no API key; JSON is a 30-second cache and CSV is a 5-minute snapshot.
 
 ## Contents
 
@@ -20,101 +16,120 @@ Host: `https://api.ludodb.com`. No API key. JSON is a 30-second server cache. CS
 
 ## Setup
 
-1. Python 3.10 or newer.
-2. `pip install ludodb-sdk`, or `pip install -e` the `python` folder of this repo. The registry name is `ludodb-sdk`. The import stays `ludodb`.
-3. `from ludodb import BuildSample, Country, Horizon, Language, Lookback, LudoDb, OnLimit, PlayerSample, Studios, TagKind, TagScope`.
-
-Share one client. The gate and the latest ticket live on that instance.
+`pip install ludodb-sdk` (the import stays `ludodb`), or `pip install -e` this folder. Share one client so the gate and the latest ticket stay on that instance.
 
 ```python
-from ludodb import BuildSample, Country, Horizon, Language, Lookback, LudoDb, OnLimit, PlayerSample, Studios, TagKind, TagScope
+from ludodb import (
+    Country,
+    Horizon,
+    Language,
+    Lookback,
+    LudoDb,
+    OnLimit,
+    Studios,
+    TagKind,
+    TagScope,
+    player_fingerprint,
+)
 
-db = LudoDb(follow_coalesce=True, rate_limit=True)
+db = LudoDb(follow_coalesce=True, rate_limit=True, user_agent=False)
 health = db.health()
+health.ok
+health.sha
 ```
 
-`base_url` defaults to `https://api.ludodb.com`. `user_agent=False` omits the header. A string replaces the default.
 
 ## Rate limits
 
-The gate is off until you set it. Off sends immediately. The server can still answer 429.
-
-`rate_limit=True` waits inside the published budget: 120 requests a minute, 20 of those in any 10 seconds, 120 distinct titles an hour, and 10 seconds after HTTP 429. `None` and `False` send immediately. A dict overrides any number. `0` turns that window off. Bool is rejected as a number. Values are integers from 0 to 1,000,000.
+`rate_limit=True` waits inside 120 requests a minute, 20 in any 10 seconds, 120 distinct titles an hour, and 10 seconds after HTTP 429. `None` and `False` send immediately.
 
 ```python
 db = LudoDb(
     rate_limit={
-        "requests_per_minute": 60,
+        "requests_per_minute": 60,  # 0 turns this window off
         "burst_per_10_seconds": 10,
-        "distinct_titles_per_hour": 40,
+        "distinct_titles_per_hour": 40,  # a repeat title id is not a new title
         "cooldown_seconds": 10,
-        "on_limit": OnLimit.THROW,
+        "on_limit": OnLimit.THROW,  # WAIT sleeps; THROW raises LudoDbRateLimitError
     }
 )
-budget = db.rate_limit_status()
-# budget["enabled"], budget["requests_in_last_minute"], budget["requests_in_last_10_seconds"]
-# budget["distinct_titles_in_last_hour"], budget["cooldown_remaining_ms"]
+db.rate_limit_status()["requests_in_last_minute"]
+db.rate_limit_status()["cooldown_remaining_ms"]
+# A call over the title cap throws before it is sent. HTTP 429 is not retried.
 ```
 
-`OnLimit.WAIT` sleeps until the call fits. `OnLimit.THROW` raises `LudoDbRateLimitError` and sends nothing. A repeat title id is not a new title. One call that names more new title ids than the cap throws before it is sent.
-
-HTTP 429 still throws `LudoDbRateLimitError`. This client does not retry that call. If the gate is on, the next call waits or throws for the remaining cooldown.
 
 ## Countries and languages
 
-`Country.US` is the United States and is sent as `us`. `Country` is every ISO 3166-1 alpha-2 code, plus `EU` (euro prices) and `XK` (Kosovo). `Country.GB` is the United Kingdom.
+Pass members, not raw codes. `Country.US` is sent as `us`, and reviews send `Language.EN` as `english` because `lang=en` does not filter.
 
-`Language.EN` is English. The short code is `en`. The reviews query sends `english`. `lang=en` is not a filter. `Language.UK` is Ukrainian. `Language.ZH_CN` is Simplified Chinese (`schinese`). `Language.PT_BR` is Brazilian Portuguese (`brazilian`).
+```python
+db.app(730, cc=Country.US)
+db.reviews(730, lang=Language.EN)
+Country.from_wire("us")  # None when the code is unknown
+Language.from_wire("en")
+# Language.UK is Ukrainian. Language.ZH_CN is schinese. Language.PT_BR is brazilian.
+# Country.GB is the United Kingdom. Country.EU is euro prices. Country.XK is Kosovo.
+```
 
-`Country.from_wire("us")` and `Language.from_wire("en")` turn a response code into the member. Unknown codes are `None`.
 
 ## Studios
 
-Common developer and publisher names are string fields on `Studios`, not a closed enum. The value is the exact catalog token. A substring does not match.
+`Studios.MUSICAL_PIG` is the exact token `Musical Pig`, not a substring, and it may be missing until the 2027 release ships. Any other name from the studios CSV is still a plain string.
 
-`Studios.MUSICAL_PIG` is `Musical Pig`. That name is included for the 2027 release. It may not be in the catalog until the game ships.
+```python
+db.studio(Studios.MUSICAL_PIG, cc=Country.US)
+db.studio(Studios.VALVE)
+db.export_studios_csv()
+```
 
-The same class holds the names people filter on often: `Studios.VALVE`, `Studios.UBISOFT`, `Studios.ELECTRONIC_ARTS`, `Studios.CAPCOM`, `Studios.SEGA`, `Studios.LARIAN`, `Studios.CD_PROJEKT_RED`, and the rest of the fields in [src/ludodb/studios.py](src/ludodb/studios.py). Any other name from `GET /api/v1/export/studios.csv` is still a plain string.
 
 ## Tickets
 
-A busy GET can return HTTP 202. You do not have to handle that response.
-
-- Default (`follow_coalesce=False`): the call throws `LudoDbBusyError`. `ticket_status()["state"]` is `TicketState.OPEN`. `coalesce(ticket)` polls once.
-- `follow_coalesce=True`: the client polls its own base URL until the body is ready, or until it runs out of attempts (default 8, every 0.25 seconds). The method returns the body.
+A busy GET returns HTTP 202: catch `LudoDbBusyError` and call `coalesce(ticket)` once, or set `follow_coalesce=True` (8 tries, every 0.25 seconds) and the method returns the body. `ticket_status()` is the latest call on this client, and a new call clears it.
 
 ```python
 db = LudoDb(follow_coalesce=True, coalesce_interval_s=0.25, coalesce_attempts=8)
 card = db.app(730, cc=Country.US)
 status = db.ticket_status()
-if status["ticketed"]:
-    status["ticket"], status["poll"], status["operation"], status["state"]
-    status["waiting_ms"], status["polls"]
+status["ticket"]
+status["poll"]
+status["state"]  # IDLE, WAITING, READY, or OPEN
+status["waiting_ms"]
+status["polls"]
 ```
 
-`state` is `TicketState.IDLE`, `TicketState.WAITING` (read it from another thread while the call is in flight), `TicketState.READY`, or `TicketState.OPEN`. A new call clears the previous ticket. `waiting_ms` is the time so far while `WAITING`.
 
 ## Endpoints
 
-JSON methods return the fields published on the API page. A list is a `DocList`. `raw` is the JSON the server sent. `field(name)` reads any key, including one that page does not name. `missed()` is those extra keys. A missing or wrong-typed field is `None`, or an empty list. CSV methods return `str`. `studio` returns `StudioResult` (`apps`, `total`). The Returns column names that wrapper. `sha` is the `X-Content-SHA256` response header when the endpoint sends one. It is not a JSON field. CSV leaves it on the client (`db.sha`).
+The Returns column is the wrapper, and `sha` is the `X-Content-SHA256` header (not a JSON field; CSV leaves it on `db.sha`). Pass both `from_` and `to` or neither (`from_` is the query `from`).
 
 ```python
 health = db.health()
 health.ok
+health.sha
 health.field("region")
 health.missed()
-```
 
-`from_` is the query named `from`. Pass both ends or neither. A string is `YYYY-MM-DD` or unix seconds. An int is unix seconds. A `date` is sent as `YYYY-MM-DD` (the whole UTC day). A `datetime` is sent as unix seconds.
+studio = db.studio(Studios.MUSICAL_PIG, cc=Country.US)
+studio.total
+studio.sha
 
-```python
 from datetime import date, datetime, timezone
 
 start = date(2026, 9, 1)
 end = date(2026, 9, 7)
 sampled = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
 fp = "a" * 64
+player_fingerprint(730, 1000, int(sampled.timestamp()))
+csv = db.export_apps_csv()
+db.sha
+# apps_players: 1 to 20 ids. Verify: 1 to 100 samples.
+# fingerprint is 64 hex. of() takes the stored fields, not a dict.
+# build_fingerprint recomputes the build SHA-256 the same way.
 ```
+
+
 
 | Method | Returns | Call |
 | --- | --- | --- |
@@ -162,10 +177,9 @@ fp = "a" * 64
 | `fingerprints_csv` | `str` | `db.fingerprints_csv(730, from_=start, to=end)` |
 | `build_fingerprints_csv` | `str` | `db.build_fingerprints_csv(730, from_=start, to=end)` |
 
-`days` is a `Lookback` (`Lookback.DAYS_90`). `horizon` is a `Horizon` (`Horizon.DAYS_7`). `apps_players` takes 1 to 20 ids. Verify calls take 1 to 100 `PlayerSample` or `BuildSample` values. `fingerprint` takes the hash. `of` takes the stored fields and unix seconds, a `date` (midnight UTC), or a `datetime`. Do not pass a dict.
 
-`player_fingerprint` and `build_fingerprint` recompute the SHA-256 values documented on the API page. Every public method has a docstring example.
 
 ## License
 
-Copyright 2027 Musical Pig LLC. Released under the [Apache License, Version 2.0](LICENSE). Source files carry that copyright and `SPDX-License-Identifier: Apache-2.0`. [NOTICE](NOTICE) names the copyright holder.
+Copyright 2027 Musical Pig LLC, released under the [Apache License, Version 2.0](LICENSE). Source files carry that copyright and `SPDX-License-Identifier: Apache-2.0`, and [NOTICE](NOTICE) names the holder.
+
